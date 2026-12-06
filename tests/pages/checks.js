@@ -321,12 +321,14 @@ export const CHECKS = {
     t.eq([text($("header a.report")), $("header a.support")], ["Report a Bug", null], "header Report a Bug link's text, and no Support link");
     t.eq($$("#main .guide section:last-child a").map(link), [["https://github.com/yellow5-us/rainofchaos.app", "_blank", "noopener"],
       ["https://ko-fi.com/prinny5", "_blank", "noopener"]], "Support card links to the code on GitHub, then Ko-fi");
+    t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
   } },
 
   homePoe2: { game: "poe2", seed: "empty", hash: "#/home", async run(t) {
     await ready();
     t.eq($$(".disclaimer").map(text), ["This product isn't affiliated with or endorsed by Grinding Gear Games in any way.",
       "Reading prices from Path of Exile 2 isn't fully tested yet."], "the disclaimer, then the note that reading PoE2 isn't fully tested");
+    t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
   } },
 
   tradesEmpty: { game: "poe1", seed: "empty", hash: "#/recommendations", async run(t) {
