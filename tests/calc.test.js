@@ -4,7 +4,7 @@ import { allResults, ESTIMATE, estimateRatio, leg, priceSource, lot, MANUAL, MAX
 import { CHAOS, DIVINE, EXALTED, rowKey, setCurrencies, setGold } from "../html/js/items.js";
 import { boughtRate, undercutRate } from "../html/js/undercut.js";
 
-// Gold fees as in data/gold.json for the fixture currencies.
+// Gold fees as in tests/pages/data/gold.json for the fixture currencies.
 setGold({ [CHAOS]: 15, [DIVINE]: 250, HarvestSeedGreen: 0.125, CurrencyRerollSocketColours: 20, CurrencyDeepwater: 0.001 });
 
 // jsc has print(); browsers use console.log (window.print would open the print dialog).

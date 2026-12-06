@@ -1,6 +1,6 @@
 // Currencies (SPEC.md §1). There's no fixed list: an item is any id that trades against one of the game's
 // hub currencies in the selected league's rates.json. Names and icon URLs come from the game's catalog
-// (built by tools/catalog.py); gold fees from its gold list (filled by tools/gold.py). Ids are the API
+// (rebuilt by the hourly job, job/catalog.py); gold fees from its gold list (the same). Ids are the API
 // metadata ids' last segment.
 export const CHAOS = "CurrencyRerollRare";
 export const DIVINE = "CurrencyModValues";

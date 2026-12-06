@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deploys rainofchaos. The infrastructure is Terraform in a separate repo.
-#   ./deploy.sh job [backfill]   package job/rates.py, update the Lambda, run it once
+#   ./deploy.sh job [backfill]   package job/rates.py and job/catalog.py, update the Lambda, run it once
 #                                (backfill: re-read the last 24h, e.g. after adding items)
 #   ./deploy.sh site   test the calculation, upload html/ and version.json to the bucket's html/, invalidate CloudFront
 set -euo pipefail
@@ -33,7 +33,7 @@ deploy_job() {
 
   local zip
   zip=$(mktemp -d)/rates.zip
-  (cd job && zip -q "$zip" rates.py)
+  (cd job && zip -q "$zip" rates.py catalog.py)
 
   aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$zip" --query LastModified --output text
   aws lambda wait function-updated --function-name "$FUNCTION"
@@ -54,9 +54,10 @@ deploy_site() {
 
   # The bucket's html/ is the site (CloudFront's origin path); html/ here is all of it but what's excluded below.
   # No build step and no hashed filenames, so every file revalidates (ETag) instead of caching for long.
-  # --delete must never touch what the job writes (rates.json, poe2/rates.json), what this writes just after
+  # --delete must never touch what the job writes (the rates, catalogs and gold fees), what this writes just after
   # (version.json, the game pages) or the pages uploaded by hand (debug-algorithm/).
   aws s3 sync html/ "s3://$BUCKET/html/" --delete --exclude rates.json --exclude "poe2/rates.json" \
+    --exclude "data/catalog.json" --exclude "data/gold.json" --exclude "data/poe2/catalog.json" --exclude "data/poe2/gold.json" \
     --exclude version.json --exclude poe1 --exclude poe2 --exclude "debug-algorithm/*" \
     --cache-control "no-cache"
   # The version ?debug's log and Download reads name: the release's (VERSION, from the workflow: 2026-10-11-1), or this
