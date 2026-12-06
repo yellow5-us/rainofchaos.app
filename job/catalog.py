@@ -24,6 +24,7 @@ Local run, without touching S3 (reads the site's files, writes to a folder; defa
 import html
 import json
 import re
+import urllib.error
 import urllib.request
 
 CDN = "https://web.poecdn.com"
@@ -135,8 +136,10 @@ def build_gold(old, catalog, listed):
 def rebuild(game, ids, old_catalog, old_gold, get_json, get_text):
     """Both files for one game ("poe1" or "poe2") and their reports: (catalog, gold, {"catalog": ..., "gold": ...})."""
     cfg = GAMES[game]
-    catalog, cat_report = build_catalog(old_catalog, ids, get_json(cfg["repoe"]), get_json(cfg["static"]), cfg["art"])
-    gold, gold_report = build_gold(old_gold, catalog, listed_fees(get_text(cfg["gold"])))
+    # The small sources first, so one that refuses fails the rebuild before RePoE's 8 MB are fetched.
+    static, listed = get_json(cfg["static"]), listed_fees(get_text(cfg["gold"]))
+    catalog, cat_report = build_catalog(old_catalog, ids, get_json(cfg["repoe"]), static, cfg["art"])
+    gold, gold_report = build_gold(old_gold, catalog, listed)
     return catalog, gold, {"catalog": cat_report, "gold": gold_report}
 
 
@@ -146,11 +149,16 @@ def trading_ids(rates):
 
 
 def getter(user_agent):
-    """get_json and get_text for urllib with the job's User-Agent."""
+    """get_json and get_text for urllib with the job's User-Agent. A source that fails raises SourceError naming it."""
     def get_text(url):
         req = urllib.request.Request(url, headers={"User-Agent": user_agent})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.read().decode("utf-8", "replace")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            raise SourceError(f"{url}: HTTP {e.code}") from e
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise SourceError(f"{url}: {getattr(e, 'reason', e)}") from e
     return (lambda url: json.loads(get_text(url))), get_text
 
 

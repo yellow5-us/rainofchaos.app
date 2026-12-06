@@ -95,6 +95,31 @@ class DueTests(unittest.TestCase):
         self.assertTrue(rates.catalog_due(state, {"A", "New"}, {"A": {}}, self.NOW + rates.CATALOG_EVERY))
 
 
+class GetterTests(unittest.TestCase):
+    def test_a_refused_source_is_named(self):
+        import urllib.error
+        import urllib.request
+        real = urllib.request.urlopen
+
+        def refuse(req, timeout):
+            raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+        urllib.request.urlopen = refuse
+        try:
+            with self.assertRaisesRegex(catalog.SourceError, r"^https://poedb.tw/us/Currency_Exchange: HTTP 403$"):
+                catalog.getter("ua")[1]("https://poedb.tw/us/Currency_Exchange")
+        finally:
+            urllib.request.urlopen = real
+
+    def test_the_small_sources_come_first(self):
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            raise catalog.SourceError(url)
+        with self.assertRaises(catalog.SourceError):
+            catalog.rebuild("poe1", set(), {}, {}, get, get)
+        self.assertEqual(asked, [catalog.GAMES["poe1"]["static"]])
+
 class HandlerCatalogTests(unittest.TestCase):
     """The hourly run rebuilds a game's catalog and gold fees in the bucket when due, and keeps them when it can't."""
 
