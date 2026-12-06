@@ -331,7 +331,7 @@ for (const [shot, z] of Object.entries(SHOTS)) {
 
 // The catalog's names and those the frames ([file, want, have]) show: some show currencies the game has since retired.
 const namesWith = async (frames) => {
-  const catalog = await (await fetch("../html/data/catalog.json")).json();
+  const catalog = await (await fetch("/tests/pages/data/catalog.json")).json();
   return [...new Set([...Object.values(catalog).map((c) => c.name), ...frames.flatMap(([, want, have]) => [want, have])].filter(Boolean))];
 };
 

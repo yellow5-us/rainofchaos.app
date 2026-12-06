@@ -2,6 +2,11 @@ __pycache__/
 .DS_Store
 rates.json
 state.json
+# Written to the bucket by the hourly job (job/catalog.py); the tests use tests/pages/data/.
+html/data/catalog.json
+html/data/gold.json
+html/data/poe2/catalog.json
+html/data/poe2/gold.json
 !tests/pages/rates.json
 !tests/pages/poe2/rates.json
 html/debug-algorithm/

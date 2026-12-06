@@ -3,7 +3,8 @@
     python3 tools/serve.py [port] [--fixtures]      (default 8765), then open http://localhost:8765/
 
 /version.json is this checkout's commit (local-<commit>, as a deploy by hand says). --fixtures serves the page checks'
-rates (tests/pages/rates.json and poe2/rates.json) instead of the real ones, and their version.json;
+rates (tests/pages/rates.json and poe2/rates.json), catalogs and gold fees (tests/pages/data/) instead of the real ones,
+and their version.json;
 open /tests/pages.html to run the checks (tools/pagecheck.py does it in each browser). /tests/ and /html/ are those
 folders of the repo, so the tests' imports of ../html/js/... resolve; every other path is under html/.
 """
@@ -17,7 +18,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FIXTURES = {"/rates.json": "/tests/pages/rates.json", "/poe2/rates.json": "/tests/pages/poe2/rates.json", "/version.json": "/tests/pages/version.json"}
+FIXTURES = {"/rates.json": "/tests/pages/rates.json", "/poe2/rates.json": "/tests/pages/poe2/rates.json", "/version.json": "/tests/pages/version.json",
+            **{f"/data/{g}{f}.json": f"/tests/pages/data/{g}{f}.json" for g in ("", "poe2/") for f in ("catalog", "gold")}}
 
 
 def local_version():
@@ -55,5 +57,5 @@ if __name__ == "__main__":
     port = int(args[0]) if args else 8765
     Handler.fixtures = "--fixtures" in sys.argv
     handler = functools.partial(Handler, directory=str(ROOT))
-    print(f"http://localhost:{port}/  (/poe1, /poe2){', fixture rates' if Handler.fixtures else ''}", flush=True)
+    print(f"http://localhost:{port}/  (/poe1, /poe2){', fixture data' if Handler.fixtures else ''}", flush=True)
     http.server.ThreadingHTTPServer(("", port), handler).serve_forever()

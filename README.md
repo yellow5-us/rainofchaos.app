@@ -28,10 +28,10 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - `html/`: a static site, plain HTML, CSS and JavaScript ES modules, with no build step and no dependencies.
 - `job/rates.py`: an hourly AWS Lambda (Python, standard library only) that turns GGG's public currency-exchange
-  digests into `rates.json` on S3. The API has no CORS, so the browser can't read it directly.
+  digests into `rates.json` on S3. The API has no CORS, so the browser can't read it directly. With `job/catalog.py` it
+  also keeps the currency names, icons and gold fees up to date.
 - `tools/`: `serve.py` (local server), `pagecheck.py` (the page checks in headless Firefox and Chrome, with `drivers.py`
-  and `browsers.json`), `bench.py` and `sureness.py` (the price reader's speed and sureness against another git ref),
-  `catalog.py` (rebuilds the currency names and icons), `gold.py` (matches the gold fees to poedb).
+  and `browsers.json`), `bench.py` and `sureness.py` (the price reader's speed and sureness against another git ref).
 - Hosting is S3 behind CloudFront; the Terraform lives in a separate repository.
 
 **[SPEC.md](SPEC.md) is the source of truth** for how everything works: ratios, lots, routes, fill time, filters, the
@@ -81,5 +81,5 @@ General Public License as published by the Free Software Foundation, version 3 (
 no warranty. If you run a modified version as a website, the AGPL asks you to offer its users your source.
 
 Path of Exile and its content belong to Grinding Gear Games and aren't covered by this license: the game screenshots
-under `tests/snips/`, the currency names and icon links in `html/data/catalog.json`, the gold fees in
-`html/data/gold.json`, and the prices the rates job reads from GGG's API. This project isn't affiliated with or endorsed by Grinding Gear Games.
+under `tests/snips/`, the currency names and icon links and the gold fees the job writes (copies in
+`tests/pages/data/`), and the prices the rates job reads from GGG's API. This project isn't affiliated with or endorsed by Grinding Gear Games.

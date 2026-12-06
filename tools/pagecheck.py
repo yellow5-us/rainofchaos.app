@@ -3,7 +3,7 @@
     python3 tools/pagecheck.py [--suite pages,calc,snip,rows|all] [--browser firefox,chrome|all] [--only name,...]
                                [--skip name,...] [--port N] [--shots DIR] [--timeout S] [--browsers FILE]
 
-Starts tools/serve.py with the fixture rates on a free port (or --port), opens each suite's page in each browser at
+Starts tools/serve.py with the fixture data on a free port (or --port), opens each suite's page in each browser at
 once (tools/browsers.json, or --browsers: name -> driver, binary, args; tools/drivers.py; tools/browsers.ci.json is
 GitHub's Ubuntu runners'), one suite after another in the same
 browser, waits for each to finish, prints each browser's results and a summary, and stops the browsers and the

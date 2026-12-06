@@ -18,8 +18,9 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   (`tests/snips/`). Not deployed.
 - `job/rates.py`: hourly Lambda (Python, stdlib only) that turns GGG's public currency-exchange
   digests into `html/rates.json` (and `html/poe2/rates.json`) in the bucket, keeping its state in `job/` and every hour's markets in `history/` (a file per hour, kept for good). The API has no CORS, so the browser can't call it directly.
-- `tools/catalog.py`: rebuilds `html/data/catalog.json` (names and icons). `tools/gold.py [poe1|poe2]`: matches the gold fees in
-  `html/data/gold.json` (PoE2: `poe2/gold.json`) to poedb (the game's own data), dropping those of retired currencies.
+- `job/catalog.py`: the same Lambda keeps each game's `data/catalog.json` (names and icons) and `data/gold.json` (gold fees, from
+  poedb) in the bucket, rebuilding them when a currency it can't name trades and once a day. They aren't in git: the tests use the
+  frozen copies in `tests/pages/data/`. `python3 job/catalog.py [poe1|poe2] [dir]` rebuilds them locally from the live site's.
 - Infrastructure: Terraform in a separate private repo (where it lives locally is in the global CLAUDE.md).
 
 ## Commands
@@ -32,8 +33,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
 - Job tests: `python3 -m unittest discover -s job -q`
 - Local site: `python3 tools/serve.py` (serves `html/` at `/`, `/poe1` and `/poe2` like S3 does, and `/tests/` and `/html/`
   as those folders). It needs `html/rates.json`
-  and `html/poe2/rates.json` (gitignored; `curl -o html/poe2/rates.json https://rainofchaos.app/poe2/rates.json`):
-  `curl -o html/rates.json https://rainofchaos.app/rates.json`.
+  and `html/poe2/rates.json`, and each game's catalog and gold fees (all gitignored, from the live site):
+  `for f in rates.json poe2/rates.json data/catalog.json data/gold.json data/poe2/catalog.json data/poe2/gold.json; do curl -so html/$f https://rainofchaos.app/$f; done`.
 - Browser checks (headless Firefox and Chrome, see the global CLAUDE.md): first check for a server already on 8765
   (`lsof -nP -iTCP:8765 -sTCP:LISTEN`) and use it; the owner often has one running. Otherwise start
   `python3 tools/serve.py` in the background yourself and stop it when done.

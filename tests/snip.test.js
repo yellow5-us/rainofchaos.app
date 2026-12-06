@@ -174,7 +174,7 @@ for (const [shot] of NAMES) for (const side of ["want", "have"]) {
   const img = await lumOf(`name-${shot}-${side}.png`).catch(() => null);
   nameTexts[`${shot}-${side}`] = img && nameText(img, whole(img));
 }
-const catalog = await (await fetch("../html/data/catalog.json")).json();
+const catalog = await (await fetch("/tests/pages/data/catalog.json")).json();
 // The catalog's names and the frames' own: some frames show currencies the game has since retired.
 const allNames = [...new Set([...Object.values(catalog).map((c) => c.name), ...NAMES.flatMap(([, want, have]) => [want, have])].filter(Boolean))];
 // Letters learned from the `learn` boxes, leaving out every box of the name `unseen` (so it's read unseen).

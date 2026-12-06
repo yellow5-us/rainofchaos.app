@@ -1,4 +1,5 @@
-"""Hourly job: fold GGG currency-exchange digests into rates.json (SPEC.md §6).
+"""Hourly job: fold GGG currency-exchange digests into rates.json (SPEC.md §6), and keep each game's catalog and gold
+fees up to date (catalog.py).
 
 Runs once per game (GAMES): Path of Exile 1 (the PC realm) and Path of Exile 2 (the poe2 realm).
 Tracks every currency that traded against one of the game's hub currencies within the last DAYS days.
@@ -13,6 +14,8 @@ import time
 import urllib.error
 import urllib.request
 
+import catalog
+
 API = "https://web.poecdn.com/api/currency-exchange/{}"  # /<realm>/<id>, or /<id> for the PoE1 PC realm
 HOUR = 3600
 DAYS = 1                       # keep pairs that traded within this many days
@@ -20,6 +23,8 @@ LOOKBACK = DAYS * 24 * HOUR    # also the window for the dayA/dayB totals
 MAX_PAGES = 30                 # catch-up limit per run
 SAVE_WITH = 60                 # seconds a run keeps for its last fetch and the saves: a catch-up stops with less left
 RECENT_HOURS = 4               # window for the "recent" volume totals (fill-time estimates)
+CATALOG_EVERY = 24 * HOUR      # rebuild each game's catalog and gold fees at least this often
+CATALOG_WITH = 60              # seconds a run needs left to rebuild them: with less, the next run does
 
 CHAOS = "CurrencyRerollRare"
 DIVINE = "CurrencyModValues"
@@ -247,6 +252,13 @@ def rates_view(state):
     }
 
 
+def catalog_due(state, ids, names, now):
+    """Whether to rebuild a game's catalog: a trading id it doesn't name (and the last rebuild didn't find a name for),
+    or CATALOG_EVERY since the last rebuild (for retired currencies and changed fees)."""
+    known = set(names) | set(state.get("catalogUnnamed", []))
+    return bool(ids - known) or now - state.get("catalogAt", 0) >= CATALOG_EVERY
+
+
 def empty_state():
     return {"generatedAt": 0, "nextChangeId": None, "leagues": {}}
 
@@ -254,7 +266,8 @@ def empty_state():
 def handler(event, context):
     """Updates each game in turn. A game that fails (e.g. no permission yet) is logged and skipped, so the
     others still update. Its history files are written last, and failing there leaves the rates and state written
-    (reported as "<game>/history"). event: {"backfill": true} re-reads the last day; {"games": ["poe2"]} limits it."""
+    (reported as "<game>/history"). Then, when due and with time left, its catalog and gold fees are rebuilt; failing
+    there keeps the files it has (reported as "<game>/catalog"). event: {"backfill": true} re-reads the last day; {"games": ["poe2"]} limits it."""
     import boto3  # provided by the Lambda runtime
 
     event = event or {}
@@ -263,9 +276,12 @@ def handler(event, context):
     history_prefix = os.environ.get("HISTORY_PREFIX", "history/")
     s3 = boto3.client("s3")
 
+    def get(key):
+        return json.load(s3.get_object(Bucket=bucket, Key=key)["Body"])
+
     def load(key):
         try:
-            return json.load(s3.get_object(Bucket=bucket, Key=key)["Body"])
+            return get(key)
         except s3.exceptions.NoSuchKey:
             return empty_state()
         except s3.exceptions.ClientError as e:
@@ -293,8 +309,25 @@ def handler(event, context):
                 ok = False
         return ok
 
-    def out_of_time():
-        return context is not None and context.get_remaining_time_in_millis() < SAVE_WITH * 1000
+    def out_of_time(seconds=SAVE_WITH):
+        return context is not None and context.get_remaining_time_in_millis() < seconds * 1000
+
+    get_json, get_text = catalog.getter(user_agent)
+
+    def refresh_catalog(game, state, state_key, now):
+        """Rebuilds the game's catalog and gold fees when due (catalog_due), from the files in the bucket (a missing
+        one raises: the job never starts a catalog from nothing). Returns the log line's fields, or None if not due."""
+        cfg, ids = catalog.GAMES[game], catalog.trading_ids(state)
+        names = get(cfg["catalog_key"])
+        if not catalog_due(state, ids, names, now):
+            return None
+        new, gold, report = catalog.rebuild(game, ids, names, get(cfg["gold_key"]), get_json, get_text)
+        put(cfg["catalog_key"], new, "max-age=300")
+        put(cfg["gold_key"], gold, "max-age=300")
+        state["catalogAt"], state["catalogUnnamed"] = now, report["catalog"]["unnamed"]
+        put(state_key, state, "no-store")
+        return {"currencies": len(new), "fees": len(gold), **report["catalog"], "feesChanged": report["gold"]["changed"],
+                "feesDropped": report["gold"]["dropped"]}
 
     result, failed = {}, []
     for game, cfg in GAMES.items():
@@ -306,8 +339,8 @@ def handler(event, context):
             if event.get("backfill"):
                 # Re-read the last LOOKBACK, e.g. after a change in what's tracked. Newer data is kept.
                 state["nextChangeId"] = None
-            hours = {}
-            pages = update(state, lambda cid: fetch_page(cid, user_agent, cfg["realm"]), int(time.time()), cfg["hubs"], hours,
+            hours, now = {}, int(time.time())
+            pages = update(state, lambda cid: fetch_page(cid, user_agent, cfg["realm"]), now, cfg["hubs"], hours,
                            out_of_time)
             put(state_key, state, "no-store")
             put(rates_key, rates_view(state), "max-age=300")
@@ -320,6 +353,13 @@ def handler(event, context):
         leagues = {n: len(l["pairs"]) for n, l in state["leagues"].items()}
         print(json.dumps({"game": game, "pages": pages, "nextChangeId": state["nextChangeId"], "pairs": leagues}))
         result[game] = pages
+        if state["leagues"] and not out_of_time(CATALOG_WITH):
+            try:
+                if (built := refresh_catalog(game, state, state_key, now)) is not None:
+                    print(json.dumps({"game": game, "catalog": built}))
+            except Exception as e:  # noqa: BLE001 - the rates are written; the old catalog stays
+                print(json.dumps({"game": game, "catalog": "kept", "error": repr(e)}))
+                failed.append(f"{game}/catalog")
     if failed and not result:
         raise RuntimeError(f"every game failed: {failed}")
     return {"pages": result, "failed": failed}
