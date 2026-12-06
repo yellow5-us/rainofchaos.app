@@ -1520,6 +1520,46 @@ export const CHECKS = {
     t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
   } },
 
+  // Make a Font Pack (/font-pack, SPEC.md §4.7): the hubs' pair first; a shared window with both lists showing and holding
+  // still is captured for it; its rows typed (a wrong one marked), the pack built reads it back; the download is a zip of
+  // the frame, its labels and the pack; used in this browser, the import window's Font lists and picks it, and it reads.
+  fontPackMaker: { game: "poe1", seed: "empty", hash: "#/home", async run(t, seed, page) {
+    await page.open("/font-pack", "/font-pack");
+    await waitFor(() => $$("#fp-pairs li").length > 1);
+    t.eq(text($("#fp-pairs li")), "I Want Chaos Orb, I Have Divine Orb: Show it now", "the hubs' pair first");
+    const name = $("#fp-name");
+    name.value = "Check Font";
+    name.dispatchEvent(new w.Event("input", { bubbles: true }));
+    media.get = () => streamOf("/tests/snips/size-full.png");
+    await click($("#fp-share"));
+    t.ok(await waitFor(() => /Captured Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "captured", text($("#fp-status")));
+    t.eq([$$("#fp-shots input").length, $$("#fp-shots img").length, /Show it now/.test(text($$("#fp-pairs li")[1]))], [12, 12, true],
+      "its 12 rows to type, each with its picture; the next pair is the one to show");
+    const ROWS = ["363:1 1,089", "362:1 18,824", "360:1 11,160", "356:1 36,668", "355:1 20,590", "<355:1 4,009,739",
+      "366:1 181", "366.50:1 10", "367:1 97", "368:1 9", "369:1 5", ">369:1 3,028"];
+    const type = (input, value) => { input.value = value; input.dispatchEvent(new w.Event("input", { bubbles: true })); };
+    type($$("#fp-shots input")[0], "363 1,089");
+    t.eq($$("#fp-shots input")[0].getAttribute("aria-invalid"), "true", "a row not as the game shows it is marked");
+    $$("#fp-shots input").forEach((input, i) => type(input, ROWS[i]));
+    t.ok(!/characters in rows/.test(text($("#fp-missing"))), "every row character typed", text($("#fp-missing")));
+    await click($("#fp-build"));
+    await waitFor(() => $("#fp-download"), 20000);
+    t.ok(/Every capture reads back as typed/.test(text($("#fp-result"))), "the pack reads its capture back", text($("#fp-result")));
+    const a = $("#fp-download"), bytes = new Uint8Array(await (await w.fetch(a.href)).arrayBuffer()), inside = new TextDecoder().decode(bytes);
+    t.eq([a.download, [bytes[0], bytes[1]], ["01.png", "labels.json", "pack.json"].every((f) => inside.includes(f))], ["check-font-font-pack.zip", [0x50, 0x4b], true],
+      "the download: a zip of the frame, its labels and the pack");
+    await click($("#fp-use"));
+    t.eq([w.localStorage.getItem("rainofchaos:font"), JSON.parse(w.localStorage.getItem("rainofchaos:font-pack"))?.name], ["local", "Check Font"], "used in this browser");
+    await page.open("/poe1#/market-ratios", "/poe1");
+    await ready();
+    await click($("#live-import"));
+    await waitFor(() => $$("#live-font option").some((o) => text(o) === "Check Font (made here)"));
+    t.eq($("#live-font").value, "local", "the import window's Font lists it, picked");
+    await click($("#live-import"));
+    const r = await importFrom("/tests/snips/size-full.png", /Imported prices/);
+    t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "and reads with it");
+  } },
+
   // Chaos ↔ Divine's latest hour thin and far off (1,600 chaos a div, against the capture's 368 and the recent hours' and
   // days' 375): the reading is within 3x of those, so it's imported.
   importThinHour: { game: "poe1", seed: "empty", hash: "#/market-ratios",

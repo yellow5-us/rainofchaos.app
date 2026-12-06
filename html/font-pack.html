@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make a Font Pack · rainofchaos</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/fontpage.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="/">rainofchaos</a></header>
+  <main id="font-pack" class="guide">
+    <section>
+      <h2>Make a Font Pack</h2>
+      <p>If your game uses another font, this teaches the price reader to read it. Only your browser sees the game: nothing
+        is uploaded.</p>
+    </section>
+    <section>
+      <h2>1. Your game and font</h2>
+      <p class="fp-fields">
+        <label>Game <select id="fp-game"><option value="poe1">Path of Exile</option><option value="poe2">Path of Exile 2</option></select></label>
+        <label>Font name <input id="fp-name" type="text" placeholder="Fira Sans" autocomplete="off"></label>
+      </p>
+    </section>
+    <section>
+      <h2>2. Capture pairs</h2>
+      <ol>
+        <li>Click <b>Share</b> and pick the game's window.</li>
+        <li>In the game, open the <b>Currency Exchange</b> with the first pair below.</li>
+        <li>Hover over <b>Market Ratio</b> and hold <b>Alt</b> until the pair says <b>Captured</b>. Then do the next pair.</li>
+      </ol>
+      <p><button id="fp-share" type="button">Share</button> <span id="fp-status" class="muted" role="status"></span></p>
+      <ol id="fp-pairs" class="fp-pairs"></ol>
+    </section>
+    <section>
+      <h2>3. Type the prices</h2>
+      <p>Type what each row says, as <b>363:1 1,089</b>. The last row of a list starts with its arrow: <b>&lt;355:1 4,009,739</b>.
+        Leave a row empty to skip it. Type rows until nothing is missing.</p>
+      <p id="fp-missing" class="fp-missing"></p>
+      <div id="fp-shots"></div>
+    </section>
+    <section>
+      <h2>4. Build it</h2>
+      <p><button id="fp-build" type="button" disabled>Build</button></p>
+      <div id="fp-result"></div>
+    </section>
+  </main>
+</body>
+</html>

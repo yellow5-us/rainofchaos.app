@@ -54,11 +54,18 @@ let editingManual = null; // "where|rowKey|side": the Manual price's number bein
 let live = {};
 let reader = null; // the price reader (js/reader.js), a worker started the first time the game is watched
 const CAN_WATCH = !!navigator.mediaDevices?.getDisplayMedia; // screen sharing (SPEC.md §4.7)
-// The fonts the price reader knows (data/fonts/index.json, SPEC.md §4.7): Default, then each font pack. The one picked
-// in the import window is kept in this browser, for both games; one no longer listed reads as Default.
-const FONT_KEY = "rainofchaos:font";
-let fonts = [{ id: "default", name: "Default" }], fontPicked = null;
-const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = list; render(); }).catch(() => {});
+// The fonts the price reader knows (data/fonts/index.json, SPEC.md §4.7): Default, then each font pack, then one made
+// in this browser by Make a Font Pack ("local", its pack kept under LOCAL_PACK_KEY). The one picked in the import window
+// is kept in this browser, for both games; one no longer listed reads as Default.
+const FONT_KEY = "rainofchaos:font", LOCAL_PACK_KEY = "rainofchaos:font-pack";
+function localPack() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_PACK_KEY)); } catch { return null; }
+}
+const withLocal = (list) => { const mine = localPack(); return mine ? [...list, { id: "local", name: `${mine.name} (made here)` }] : list; };
+let fonts = withLocal([{ id: "default", name: "Default" }]), fontPicked = null;
+const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = withLocal(list); render(); }).catch(() => {});
+// What the reader is told to read with: the font, and the pack itself for one made here.
+const fontMessage = (id) => ({ font: id, ...(id === "local" ? { pack: localPack()?.pack } : {}) });
 function fontId() {
   let id = fontPicked;
   try { id = localStorage.getItem(FONT_KEY) ?? id; } catch { /* storage blocked: the one picked on this page */ }
@@ -1391,7 +1398,7 @@ async function loadReader() {
     const ok = await new Promise((done) => {
       worker.onmessage = ({ data }) => done(!!data.ready);
       worker.onerror = () => done(false);
-      worker.postMessage({ names: catalogNames(), font: fontId() });
+      worker.postMessage({ names: catalogNames(), ...fontMessage(fontId()) });
     });
     if (!ok) { worker.terminate(); return false; }
     let id = 0;
@@ -1827,7 +1834,7 @@ main.addEventListener("change", (e) => {
   if (input.id === "live-font") {
     fontPicked = input.value;
     try { localStorage.setItem(FONT_KEY, input.value); } catch { /* storage blocked: kept until the page is left */ }
-    reader?.({ font: input.value });
+    reader?.(fontMessage(input.value));
     return;
   }
   if (input.id === "start-amount") {
