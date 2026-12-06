@@ -267,7 +267,8 @@ def handler(event, context):
     """Updates each game in turn. A game that fails (e.g. no permission yet) is logged and skipped, so the
     others still update. Its history files are written last, and failing there leaves the rates and state written
     (reported as "<game>/history"). Then, when due and with time left, its catalog and gold fees are rebuilt; failing
-    there keeps the files it has (reported as "<game>/catalog"). event: {"backfill": true} re-reads the last day; {"games": ["poe2"]} limits it."""
+    there keeps the files it has (reported as "<game>/catalog"), and poedb failing keeps the gold fees (reported as
+    "<game>/gold"). event: {"backfill": true} re-reads the last day; {"games": ["poe2"]} limits it."""
     import boto3  # provided by the Lambda runtime
 
     event = event or {}
@@ -316,18 +317,20 @@ def handler(event, context):
 
     def refresh_catalog(game, state, state_key, now):
         """Rebuilds the game's catalog and gold fees when due (catalog_due), from the files in the bucket (a missing
-        one raises: the job never starts a catalog from nothing). Returns the log line's fields, or None if not due."""
+        one raises: the job never starts a catalog from nothing). Returns the log line's fields, or None if not due. A
+        currency kept with no time it last traded (catalogSeen) counts from now."""
         cfg, ids = catalog.GAMES[game], catalog.trading_ids(state)
         names = get(cfg["catalog_key"])
         if not catalog_due(state, ids, names, now):
             return None
-        new, gold, report = catalog.rebuild(game, ids, names, get(cfg["gold_key"]), get_json, get_text)
+        seen = state.get("catalogSeen", {})
+        new, gold, report = catalog.rebuild(game, ids, names, get(cfg["gold_key"]), seen, now, get_json, get_text)
         put(cfg["catalog_key"], new, "max-age=300")
         put(cfg["gold_key"], gold, "max-age=300")
         state["catalogAt"], state["catalogUnnamed"] = now, report["catalog"]["unnamed"]
+        state["catalogSeen"] = {i: seen.get(i, now) for i in new}
         put(state_key, state, "no-store")
-        return {"currencies": len(new), "fees": len(gold), **report["catalog"], "feesChanged": report["gold"]["changed"],
-                "feesDropped": report["gold"]["dropped"]}
+        return {"currencies": len(new), "fees": len(gold), **report["catalog"], "gold": report["gold"]}
 
     result, failed = {}, []
     for game, cfg in GAMES.items():
@@ -342,6 +345,7 @@ def handler(event, context):
             hours, now = {}, int(time.time())
             pages = update(state, lambda cid: fetch_page(cid, user_agent, cfg["realm"]), now, cfg["hubs"], hours,
                            out_of_time)
+            catalog.note_trading(state, now)
             put(state_key, state, "no-store")
             put(rates_key, rates_view(state), "max-age=300")
         except Exception as e:  # noqa: BLE001 - one game failing mustn't stop the others
@@ -357,6 +361,8 @@ def handler(event, context):
             try:
                 if (built := refresh_catalog(game, state, state_key, now)) is not None:
                     print(json.dumps({"game": game, "catalog": built}))
+                    if "error" in built["gold"]:
+                        failed.append(f"{game}/gold")
             except Exception as e:  # noqa: BLE001 - the rates are written; the old catalog stays
                 print(json.dumps({"game": game, "catalog": "kept", "error": repr(e)}))
                 failed.append(f"{game}/catalog")

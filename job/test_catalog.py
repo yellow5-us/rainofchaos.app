@@ -8,56 +8,62 @@ REPOE = {
     "Metadata/Items/Currency/CurrencyRerollRare": {"name": "Chaos Orb", "visual_identity": {"dds_file": "Art/Chaos.dds"}},
     "Metadata/Items/Threads/ThreadAbyss": {"name": "Abyss Thread", "visual_identity": {"dds_file": "Art/Abyss.dds"}},
     "Metadata/Items/Scarabs/ScarabUber1": {"name": "Horned Scarab of Bloodlines"},
-    "Metadata/Items/Currency/OldButListed": {"name": "Still Listed"},
+    "Metadata/Items/DivinationCards/DivinationCardTheWolf": {"name": "The Wolf"},
 }
-STATIC = {"result": [
-    {"id": "Currency", "entries": [{"text": "Chaos Orb", "image": "/chaos.png"}, {"text": "Abyss Thread"},
-                                   {"text": "Still Listed"}]},
-    {"id": "Cards", "entries": [{"text": "Wolf's Legacy", "image": "/wolf.png"}]},
-]}
+NOW = 1_800_000_000
+DAY = 24 * 3600
 OLD = {"CurrencyRerollRare": {"name": "Chaos Orb", "icon": "x"}, "ScarabUber1": {"name": "Horned Scarab of Bloodlines", "icon": "s"},
-       "OldButListed": {"name": "Still Listed", "icon": "l"}, "A": {"name": "A"}, "B": {"name": "B"}, "C": {"name": "C"},
+       "Quiet": {"name": "Quiet", "icon": "q"}, "A": {"name": "A"}, "B": {"name": "B"}, "C": {"name": "C"},
        "D": {"name": "D"}, "E": {"name": "E"}}
 TRADING = {"CurrencyRerollRare", "ThreadAbyss", "A", "B", "C", "D", "E"}
+SEEN = {"ScarabUber1": NOW - 31 * DAY, "Quiet": NOW - 29 * DAY}
 
 
 class CatalogTests(unittest.TestCase):
-    def test_adds_new_ids_with_names_and_icons(self):
-        new, report = catalog.build_catalog(OLD, TRADING, REPOE, STATIC)
-        self.assertEqual(new["CurrencyRerollRare"], {"name": "Chaos Orb", "icon": "https://web.poecdn.com/chaos.png"})
+    def test_adds_new_ids_and_keeps_icons(self):
+        new, report = catalog.build_catalog(OLD, TRADING, REPOE, SEEN, NOW)
+        self.assertEqual(new["CurrencyRerollRare"], {"name": "Chaos Orb", "icon": "x"})
         self.assertEqual(new["ThreadAbyss"], {"name": "Abyss Thread", "icon": "https://web.poecdn.com/image/Art/Abyss.png?scale=1"})
         self.assertEqual(report["added"], ["ThreadAbyss"])
 
-    def test_drops_retired_and_keeps_listed(self):
-        new, report = catalog.build_catalog(OLD, TRADING, REPOE, STATIC)
-        self.assertNotIn("ScarabUber1", new)  # not trading, not on the trade site
-        self.assertIn("OldButListed", new)  # not trading this hour, but the trade site lists it
+    def test_drops_what_has_not_traded_for_30_days(self):
+        new, report = catalog.build_catalog(OLD, TRADING, REPOE, SEEN, NOW)
+        self.assertNotIn("ScarabUber1", new)
+        self.assertIn("Quiet", new)
         self.assertEqual(report["dropped"], ["Horned Scarab of Bloodlines"])
+
+    def test_one_never_seen_counts_as_trading_now(self):
+        new, report = catalog.build_catalog(OLD, TRADING, REPOE, {}, NOW)
+        self.assertEqual((sorted(new) == sorted(OLD.keys() | {"ThreadAbyss"}), report["dropped"]), (True, []))
 
     def test_refuses_to_drop_too_much(self):
         with self.assertRaises(catalog.SourceError):
-            catalog.build_catalog(OLD, {"CurrencyRerollRare"}, REPOE, STATIC)
+            catalog.build_catalog(OLD, {"CurrencyRerollRare"}, REPOE, {i: 0 for i in OLD}, NOW)
 
-    def test_refuses_empty_sources(self):
-        for repoe, static in (({}, STATIC), (REPOE, {"result": []})):
-            with self.assertRaises(catalog.SourceError):
-                catalog.build_catalog(OLD, TRADING, repoe, static)
+    def test_refuses_empty_repoe(self):
+        with self.assertRaises(catalog.SourceError):
+            catalog.build_catalog(OLD, TRADING, {}, SEEN, NOW)
 
-    def test_cards_missing_from_repoe_match_the_trade_site_even_with_the_ids_extra_the(self):
-        new, _ = catalog.build_catalog({}, {"DivinationCardTheWolfsLegacy"}, REPOE, STATIC)
-        self.assertEqual(new["DivinationCardTheWolfsLegacy"], {"name": "Wolf's Legacy", "icon": "https://web.poecdn.com/wolf.png"})
+    def test_a_new_card_without_art_gets_the_card_icon(self):
+        new, _ = catalog.build_catalog({}, {"DivinationCardTheWolf"}, REPOE, {}, NOW)
+        self.assertEqual(new["DivinationCardTheWolf"], {"name": "The Wolf", "icon": catalog.CARD_ICON})
 
     def test_reports_unnamed_and_renamed(self):
         old = {**OLD, "ThreadAbyss": {"name": "Thread Abyss", "icon": None}}
-        new, report = catalog.build_catalog(old, TRADING | {"Nameless"}, REPOE, STATIC)
+        new, report = catalog.build_catalog(old, TRADING | {"Nameless"}, REPOE, SEEN, NOW)
         self.assertEqual(report["unnamed"], ["A", "B", "C", "D", "E", "Nameless"])
         self.assertEqual(report["renamed"], ["Thread Abyss -> Abyss Thread"])
-        self.assertEqual(new["A"], {"name": "A"})  # kept as it was while no source names it
+        self.assertEqual(new["A"], {"name": "A"})  # kept as it was while RePoE doesn't name it
 
     def test_poe2_has_no_art_icons(self):
-        new, report = catalog.build_catalog({}, {"ThreadAbyss"}, REPOE, STATIC, art=False)
+        new, report = catalog.build_catalog({}, {"ThreadAbyss"}, REPOE, {}, NOW, art=False)
         self.assertEqual(new["ThreadAbyss"]["icon"], None)
         self.assertEqual(report["noIcon"], ["Abyss Thread"])
+
+    def test_notes_when_each_currency_traded(self):
+        state = {"leagues": {"Covens": {"pairs": {"x": {"a": "A", "b": "B"}}}}, "catalogSeen": {"A": 1, "Z": 2}}
+        catalog.note_trading(state, NOW)
+        self.assertEqual(state["catalogSeen"], {"A": NOW, "B": NOW, "Z": 2})
 
 
 PAGE = ('<a href="/us/Chaos_Orb">Chaos Orb</a><span>15</span><a href="/us/x">Abyss Thread</a><span>100</span>'
@@ -110,15 +116,16 @@ class GetterTests(unittest.TestCase):
         finally:
             urllib.request.urlopen = real
 
-    def test_the_small_sources_come_first(self):
-        asked = []
-
+    def test_poedb_failing_keeps_the_fees(self):
         def get(url):
-            asked.append(url)
-            raise catalog.SourceError(url)
-        with self.assertRaises(catalog.SourceError):
-            catalog.rebuild("poe1", set(), {}, {}, get, get)
-        self.assertEqual(asked, [catalog.GAMES["poe1"]["static"]])
+            if "poedb" in url:
+                raise catalog.SourceError(f"{url}: HTTP 403")
+            return REPOE
+        names, gold, report = catalog.rebuild("poe1", TRADING, OLD, {"CurrencyRerollRare": 10, "ScarabUber1": 300}, SEEN, NOW, get, get)
+        self.assertIn("ThreadAbyss", names)
+        self.assertEqual(gold, {"CurrencyRerollRare": 10})
+        self.assertEqual(report["gold"], {"error": "https://poedb.tw/us/Currency_Exchange: HTTP 403", "dropped": ["ScarabUber1"]})
+
 
 class HandlerCatalogTests(unittest.TestCase):
     """The hourly run rebuilds a game's catalog and gold fees in the bucket when due, and keeps them when it can't."""
@@ -127,8 +134,7 @@ class HandlerCatalogTests(unittest.TestCase):
 
     def setUp(self):
         self.real = catalog.getter
-        self.sources = {catalog.GAMES[g][k]: v for g in catalog.GAMES for k, v in (("repoe", REPOE), ("static", STATIC))}
-        self.sources.update({catalog.GAMES[g]["gold"]: PAGE for g in catalog.GAMES})
+        self.sources = {catalog.GAMES[g]["repoe"]: REPOE for g in catalog.GAMES} | {catalog.GAMES[g]["gold"]: PAGE for g in catalog.GAMES}
         catalog.getter = lambda ua: (self.sources.__getitem__, self.sources.__getitem__)
 
     def tearDown(self):
@@ -167,8 +173,8 @@ class HandlerCatalogTests(unittest.TestCase):
         self.assertEqual(result["failed"], [])
         self.assertFalse([k for k in written if k.startswith("html/data/")])
 
-    def test_a_broken_source_keeps_the_files(self):
-        self.sources[catalog.GAMES["poe1"]["gold"]] = "<html>changed</html>"
+    def test_broken_repoe_keeps_the_files(self):
+        self.sources[catalog.GAMES["poe1"]["repoe"]] = {}
         hour, store = self.bucket(**self.files())
         result, written, log = self.run_handler(pages={hour: [test_rates.market("Covens", test_rates.C, "Metadata/Items/Threads/ThreadAbyss", 5, 1)]},
                                                 store=store)
@@ -177,6 +183,22 @@ class HandlerCatalogTests(unittest.TestCase):
         self.assertIn("html/rates.json", written)
         self.assertIn("html/data/poe2/catalog.json", written)  # the other game still rebuilds
         self.assertTrue(any('"catalog": "kept"' in line for line in log))
+
+    def test_poedb_failing_still_rebuilds_the_catalog(self):
+        self.sources[catalog.GAMES["poe1"]["gold"]] = "<html>changed</html>"
+        hour, store = self.bucket(**self.files(gold={"CurrencyRerollRare": 10}))
+        result, written, _ = self.run_handler(pages={hour: [test_rates.market("Covens", test_rates.C, "Metadata/Items/Threads/ThreadAbyss", 5, 1)]},
+                                              store=store)
+        self.assertEqual(result["failed"], ["poe1/gold"])
+        self.assertIn("ThreadAbyss", rates.json.loads(written["html/data/catalog.json"]))
+        self.assertEqual(rates.json.loads(written["html/data/gold.json"]), {"CurrencyRerollRare": 10})
+
+    def test_remembers_when_each_currency_last_traded(self):
+        names = {"CurrencyRerollRare": {"name": "Chaos Orb"}, "Old": {"name": "Old"}}
+        hour, store = self.bucket({"catalogSeen": {"Gone": 5}}, **self.files(names))
+        self.run_handler(pages={hour: [test_rates.market("Covens", test_rates.C, "Metadata/Items/Threads/ThreadAbyss", 5, 1)]}, store=store)
+        seen = rates.json.loads(store["job/state.json"]["Body"])["catalogSeen"]
+        self.assertEqual(sorted(seen), ["CurrencyRerollRare", "Old", "ThreadAbyss"])  # those in the catalog; Old from now
 
     def test_never_starts_a_catalog_from_nothing(self):
         hour, store = self.bucket()
