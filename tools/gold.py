@@ -4,8 +4,9 @@ The game's data has each currency's exchange fee (gold per unit received, the Cu
 GoldPurchaseFee). poedb lists that table on one page per game, a row per currency: its name, then the fee
 ("Chaos Orb 15", "Vivid Crystallised Lifeforce 1/8"). Names are matched to ids through the game's catalog.json.
 
-Only fees the list doesn't have are added: a fee already there is kept, and a poedb fee that differs from it is
-reported. A page with no rows (its layout changed) stops the script before anything is written.
+poedb is the source: its fee is written for every currency it lists, replacing one that differs (reported), and a
+currency it doesn't list keeps the fee it has. Fees for ids no longer in the catalog are dropped. A page with no rows
+(its layout changed) stops the script before anything is written.
     python3 tools/gold.py [poe1|poe2] [--dry-run]      (default poe1)
 """
 
@@ -51,7 +52,7 @@ def main():
     catalog = json.loads((cfg["data"] / "catalog.json").read_text())
     path = cfg["data"] / "gold.json"
     gold = json.loads(path.read_text())
-    added, missing = {}, []
+    added, changed, missing = {}, {}, []
     for cid, item in sorted(catalog.items()):
         text = listed.get(item["name"])
         value = None if text is None else fee(text)
@@ -60,13 +61,18 @@ def main():
         elif cid not in gold:
             added[cid] = value
         elif gold[cid] != value:
-            print(f"differs: {item['name']}: kept {gold[cid]}, poedb says {value}")
+            changed[cid] = value
+            print(f"{'differs' if dry else 'updated'}: {item['name']}: {gold[cid]} -> {value}")
+    dropped = sorted(cid for cid in gold if cid not in catalog)
     for name in missing:
         print(f"no fee on poedb: {name}")
     rel = path.relative_to(ROOT)
-    print(f"{len(listed)} fees on poedb; {len(added)} to add to {rel}" if dry else f"added {len(added)} fees to {rel}")
-    if not dry and added:
-        gold.update(added)
+    verb = "to add" if dry else "added"
+    print(f"{len(listed)} fees on poedb; {verb} {len(added)}, {len(changed)} changed, {len(dropped)} dropped (not in the catalog) in {rel}")
+    if not dry and (added or changed or dropped):
+        gold.update(added | changed)
+        for cid in dropped:
+            del gold[cid]
         path.write_text(json.dumps(gold, indent=1, sort_keys=True) + "\n")
 
 
