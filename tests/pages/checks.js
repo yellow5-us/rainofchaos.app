@@ -1202,7 +1202,7 @@ export const CHECKS = {
     const answer = () => new Promise((done) => { worker.onmessage = ({ data }) => done(data); });
     try {
       let got = answer();
-      worker.postMessage({ names: [...new Set(Object.values(catalog).map((c) => c.name))] });
+      worker.postMessage({ names: [...new Set(Object.values(catalog).map((c) => c.name))], font: "default" });
       t.ok((await got).ready, "it starts");
       const img = new Image();
       img.src = "/tests/snips/size-full.png";
@@ -1494,6 +1494,30 @@ export const CHECKS = {
     t.ok($("[data-live-tab] .rec-light", $("#live-dialog"))?.classList.contains("lost"), "and the strip's light stays solid red, not pulsing");
     await r.stream().show("/tests/snips/size-5.png");
     t.ok(await waitFor(() => /Imported prices/.test(text($(".live-status"))), 20000), "the window shown: imported");
+  } },
+
+  // The import window's Font (SPEC.md §4.7): Default picked at first, then every font pack (the fixtures' Test Font, the
+  // default pack again, and Blank, which knows no characters). Reading uses the one picked: with Blank nothing reads,
+  // and picking Test Font while watching reads at once. The pick is kept in this browser.
+  fonts: { game: "poe1", seed: "empty", hash: "#/market-ratios", async run(t, seed, page) {
+    await ready();
+    await click($("#live-import"));
+    await waitFor(() => $$("#live-font option").length === 3);
+    t.eq([$$("#live-font option").map(text), $("#live-font").value, text($(".live-font"))?.startsWith("Font")],
+      [["Default", "Test Font", "Blank"], "default", true], "Font: Default picked, then every font pack");
+    const pick = (id) => { const sel = $("#live-font"); sel.value = id; sel.dispatchEvent(new w.Event("change", { bubbles: true })); };
+    pick("blank");
+    t.eq(w.localStorage.getItem("rainofchaos:font"), "blank", "the pick is kept in this browser");
+    await click($("#live-import")); // hidden again: importFrom shows it
+    await importFrom("/tests/snips/size-5.png", /Waiting for price info/);
+    await sleep(4000);
+    t.eq([text($(".live-status")), saved(STORAGE.poe1).leagues?.[LEAGUE.poe1]?.ratios ?? {}], ["Waiting for price info.", {}], "Blank: nothing read");
+    pick("test");
+    t.ok(await waitFor(() => /Imported prices/.test(text($(".live-status"))), 20000), "Test Font picked while watching: imported");
+    await page.open("/poe1#/market-ratios", "/poe1");
+    await ready();
+    await waitFor(() => $$("#live-font option").length === 3);
+    t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
   } },
 
   // Chaos ↔ Divine's latest hour thin and far off (1,600 chaos a div, against the capture's 368 and the recent hours' and

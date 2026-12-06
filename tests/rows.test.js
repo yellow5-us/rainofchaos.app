@@ -1,5 +1,5 @@
 // Row reader tests (SPEC.md §4.7): js/rows.js and the window path of js/snip.js (findWindow, findListsIn),
-// with data/glyphs.json as shipped. Browser only (it decodes the PNGs in snips/): open rows.html.
+// with data/fonts/default.json as shipped. Browser only (it decodes the PNGs in snips/): open rows.html.
 // Each screenshot of the game window, at its size, is read as it is and as eight variants made from it, by the window
 // alone (as watching reads it): one list painted over, thin lists (4 prices, no arrow row), Competing moved up with the
 // game's "no available trades" message, and a stand-in mouse cursor in three places beside the rows; and Path of Exile 1's
@@ -296,7 +296,7 @@ const shade = (data, f) => {
 // the owner's Mac: 785 ms for a whole read, 150 ms for both names), tight enough to catch a read gone seconds long (a
 // line-by-line search of rows that made no list once took 3.7 s). tools/bench.py measures closely.
 const UNDER = 2500, NAMES_UNDER = 1000;
-const json = await (await fetch("../html/data/glyphs.json", { cache: "no-cache" })).json();
+const json = await (await fetch("../html/data/fonts/default.json", { cache: "no-cache" })).json();
 const model = unpackModel(json.rows);
 const txt = (l) => l && l.map((r) => `${r.want.text}:${r.have.text} ${r.stock.toLocaleString("en-US")}`);
 for (const [shot, z] of Object.entries(SHOTS)) {

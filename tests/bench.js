@@ -17,7 +17,8 @@ const q = new URLSearchParams(location.search), runs = +(q.get("runs") ?? 15), o
 async function version(base) {
   const [snip, rows, learn] = await Promise.all([import(`${base}/js/snip.js`), import(`${base}/js/rows.js`),
     import(`${base}/js/learn.js`).catch(() => ({}))]);
-  const json = await (await fetch(`${base}/data/glyphs.json`, { cache: "no-cache" })).json();
+  // The default font pack (a version from before font packs has it as data/glyphs.json).
+  const json = await (await fetch(`${base}/data/fonts/default.json`, { cache: "no-cache" }).then((r) => (r.ok ? r : fetch(`${base}/data/glyphs.json`, { cache: "no-cache" })))).json();
   const catalog = await (await fetch("/tests/pages/data/catalog.json", { cache: "no-cache" })).json();
   return { snip, rows, glyphs: json.glyphs ? (snip.unpackGlyphs ?? learn.unpackGlyphs)(json) : null, model: rows.unpackModel(json.rows), nameModel: snip.unpackNames?.(json),
     names: [...new Set(Object.values(catalog).map((c) => c.name).filter(Boolean))] };

@@ -1,5 +1,5 @@
 // Snip reader tests (SPEC.md §4.7). Browser only (it decodes the PNGs in snips/): open snip.html.
-// Also builds html/data/glyphs.json and tests/lines.json from the snips: run buildGlyphs() in the console, or click the button.
+// Also builds html/data/fonts/default.json and tests/lines.json from the snips: run buildGlyphs() in the console, or click the button.
 import { byGap, clean, learn, learnNames, packGlyphs, packModel, packNames, takeMasters, unpackGlyphs } from "../html/js/learn.js";
 import { AT, AT2, bannerOf, cropLum, findWindow, groups as groupsBy, headsOf, nameOf, nameText, toLum, unpackNames } from "../html/js/snip.js";
 
@@ -137,7 +137,7 @@ async function canvasOf(file) {
 
 // --- currency names (which pair a frame shows) ---
 // Name boxes as nameBoxes() cuts them (name-<shot>-want.png, -have.png), with what they say. Those marked `learn`
-// teach data/glyphs.json its letters; the rest are only read: the same names smaller, the hubs at every size.
+// teach data/fonts/default.json its letters; the rest are only read: the same names smaller, the hubs at every size.
 const NAMES = [
   ["omen-alt", "Omen of Amelioration", "Chaos Orb", 1], ["scarab-large", "Horned Scarab of Bloodlines", "Divine Orb", 1],
   ["scarab-small", "Horned Scarab of Bloodlines", "Divine Orb"], ["valdo-small", "Valdo's Puzzle Box", "Divine Orb"],
@@ -182,7 +182,7 @@ const namesModel = (unseen = null) => learnNames(NAMES.filter(([, want, , learn]
   .flatMap(([shot, want, have]) => [{ text: nameTexts[`${shot}-want`], name: want }, { text: nameTexts[`${shot}-have`], name: have }]));
 const builtNames = namesModel();
 eq(builtNames.skipped, [], "every learning box's letters can be laid out");
-const shippedNames = unpackNames(await (await fetch("../html/data/glyphs.json", { cache: "no-cache" })).json());
+const shippedNames = unpackNames(await (await fetch("../html/data/fonts/default.json", { cache: "no-cache" })).json());
 // Each box named right among all those names, with its own name's letters unseen, then as shipped. Letters under
 // 8 px (the smallest window) may leave it unsure (null), but never another name.
 const unseenModels = {};
@@ -193,14 +193,14 @@ for (const [shot, want, have] of NAMES) {
     const text = nameTexts[`${shot}-${side}`];
     if (!text) continue;
     eq(named(text, model, name), name, `name-${shot}-${side}: ${name}, unseen`);
-    eq(named(text, shippedNames, name), name, `name-${shot}-${side}: the same with data/glyphs.json`);
+    eq(named(text, shippedNames, name), name, `name-${shot}-${side}: the same with data/fonts/default.json`);
   }
 }
 // The box half under the hover box (the name's second line hidden) is no name for certain; its I Have still is.
 const hover = { want: await lumOf("name-omen-hover-want.png"), have: await lumOf("name-omen-hover-have.png") };
 eq(nameOf(nameText(hover.want, whole(hover.want)), shippedNames, allNames), null, "a name half covered is no name");
 eq(nameOf(nameText(hover.have, whole(hover.have)), shippedNames, allNames), "Chaos Orb", "its other box still reads");
-// data/glyphs.json: the names' letters, and the row reader's (js/rows.js) masters, header banners and column heads,
+// data/fonts/default.json: the names' letters, and the row reader's (js/rows.js) masters, header banners and column heads,
 // taken from the game at its largest (size-full.png): the lists' characters, the smaller ratio size's too ("366.50 : 1"),
 // the two banners' first words, and the heads (PoE2's from its own frame).
 const FULL = { file: "size-full.png", box: [1109, 261, 327, 533],
@@ -239,7 +239,7 @@ for (const s of SMALL) {
 window.buildGlyphs = () => {
   const glyphs = [];
   SNIPS.forEach((s, i) => learn(imgs[i], known(s), glyphs));
-  return { "glyphs.json": JSON.stringify({ names: packNames(builtNames), rows: packModel(rowModel) }), "lines.json": JSON.stringify(packGlyphs(clean(glyphs))) };
+  return { "default.json": JSON.stringify({ names: packNames(builtNames), rows: packModel(rowModel) }), "lines.json": JSON.stringify(packGlyphs(clean(glyphs))) };
 };
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
