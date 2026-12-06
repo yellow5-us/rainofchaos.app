@@ -31,7 +31,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
   digests into `rates.json` on S3. The API has no CORS, so the browser can't read it directly.
 - `tools/`: `serve.py` (local server), `pagecheck.py` (the page checks in headless Firefox and Chrome, with `drivers.py`
   and `browsers.json`), `bench.py` and `sureness.py` (the price reader's speed and sureness against another git ref),
-  `catalog.py` (rebuilds the currency names and icons), `gold.py` (adds missing gold fees from poedb).
+  `catalog.py` (rebuilds the currency names and icons), `gold.py` (matches the gold fees to poedb).
 - Hosting is S3 behind CloudFront; the Terraform lives in a separate repository.
 
 **[SPEC.md](SPEC.md) is the source of truth** for how everything works: ratios, lots, routes, fill time, filters, the

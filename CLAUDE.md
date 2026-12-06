@@ -18,8 +18,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   (`tests/snips/`). Not deployed.
 - `job/rates.py`: hourly Lambda (Python, stdlib only) that turns GGG's public currency-exchange
   digests into `html/rates.json` (and `html/poe2/rates.json`) in the bucket, keeping its state in `job/` and every hour's markets in `history/` (a file per hour, kept for good). The API has no CORS, so the browser can't call it directly.
-- `tools/catalog.py`: rebuilds `html/data/catalog.json` (names and icons). `tools/gold.py [poe1|poe2]`: adds the gold fees
-  `html/data/gold.json` (PoE2: `poe2/gold.json`) doesn't have, from poedb (the game's own data), keeping the rest.
+- `tools/catalog.py`: rebuilds `html/data/catalog.json` (names and icons). `tools/gold.py [poe1|poe2]`: matches the gold fees in
+  `html/data/gold.json` (PoE2: `poe2/gold.json`) to poedb (the game's own data), dropping those of retired currencies.
 - Infrastructure: Terraform in a separate private repo (where it lives locally is in the global CLAUDE.md).
 
 ## Commands

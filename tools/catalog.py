@@ -9,7 +9,8 @@ Path of Exile 2 uses the same sources for its game (RePoE's poe2 export, the tra
 divination cards, and the CDN doesn't serve its art files by path, so items without a trade-site image
 get no icon (the site shows its "?" placeholder).
 
-Currencies already in the catalog stay in it, so one that isn't trading this hour keeps its name.
+Currencies already in the catalog stay in it while the trade site still lists them, so one that isn't trading this
+hour keeps its name; one the game retired (neither trading nor on the trade site) is dropped.
 Run again when new currencies show up (unknown ids fall back to a name derived from the id):
     python3 tools/catalog.py [poe1|poe2] [rates.json path or URL]      (default poe1)
 """
@@ -60,9 +61,10 @@ def main():
         if dds and game["art"]:
             art.setdefault(short, f"{CDN}/image/{dds.removesuffix('.dds')}.png?scale=1")
 
-    images, cards = {}, {}
+    images, cards, listed = {}, {}, set()
     for group in get_json(game["static"])["result"]:
         for entry in group["entries"]:
+            listed.add(entry["text"])
             if entry.get("image"):
                 images.setdefault(entry["text"], CDN + entry["image"])
             if group["id"] == "Cards":
@@ -70,6 +72,8 @@ def main():
 
     out = ROOT / game["out"]
     catalog = json.loads(out.read_text()) if out.exists() else {}
+    retired = sorted(c["name"] or i for i, c in catalog.items() if i not in ids and c["name"] not in listed)
+    catalog = {i: c for i, c in catalog.items() if i in ids or c["name"] in listed}
     unnamed, no_icon = [], []
     for id_ in ids:
         is_card = id_.startswith("DivinationCard")
@@ -88,6 +92,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(catalog, indent=0, sort_keys=True, ensure_ascii=False) + "\n")
     print(f"{len(catalog)} currencies -> {out.relative_to(ROOT)}")
+    if retired:
+        print(f"dropped {len(retired)} no longer trading or on the trade site: {', '.join(retired)}")
     if unnamed:
         print(f"no name for {len(unnamed)}: {', '.join(unnamed)}")
     if no_icon:

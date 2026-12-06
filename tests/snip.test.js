@@ -175,14 +175,15 @@ for (const [shot] of NAMES) for (const side of ["want", "have"]) {
   nameTexts[`${shot}-${side}`] = img && nameText(img, whole(img));
 }
 const catalog = await (await fetch("../html/data/catalog.json")).json();
-const allNames = [...new Set(Object.values(catalog).map((c) => c.name).filter(Boolean))];
+// The catalog's names and the frames' own: some frames show currencies the game has since retired.
+const allNames = [...new Set([...Object.values(catalog).map((c) => c.name), ...NAMES.flatMap(([, want, have]) => [want, have])].filter(Boolean))];
 // Letters learned from the `learn` boxes, leaving out every box of the name `unseen` (so it's read unseen).
 const namesModel = (unseen = null) => learnNames(NAMES.filter(([, want, , learn]) => learn && want !== unseen)
   .flatMap(([shot, want, have]) => [{ text: nameTexts[`${shot}-want`], name: want }, { text: nameTexts[`${shot}-have`], name: have }]));
 const builtNames = namesModel();
 eq(builtNames.skipped, [], "every learning box's letters can be laid out");
 const shippedNames = unpackNames(await (await fetch("../html/data/glyphs.json", { cache: "no-cache" })).json());
-// Each box named right among every catalog name, with its own name's letters unseen, then as shipped. Letters under
+// Each box named right among all those names, with its own name's letters unseen, then as shipped. Letters under
 // 8 px (the smallest window) may leave it unsure (null), but never another name.
 const unseenModels = {};
 const named = (text, model, name) => { const got = nameOf(text, model, allNames); return got === null && text.lh < 8 ? name : got; };

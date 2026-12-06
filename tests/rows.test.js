@@ -329,20 +329,26 @@ for (const [shot, z] of Object.entries(SHOTS)) {
   eq(slowest < (z.under ?? UNDER), true, `${z.file}: read in under ${z.under ?? UNDER} ms`);
 }
 
+// The catalog's names and those the frames ([file, want, have]) show: some show currencies the game has since retired.
+const namesWith = async (frames) => {
+  const catalog = await (await fetch("../html/data/catalog.json")).json();
+  return [...new Set([...Object.values(catalog).map((c) => c.name), ...frames.flatMap(([, want, have]) => [want, have])].filter(Boolean))];
+};
+
 // The names over the lists, as watching reads them (readNames, nameOf): each box reaching to its button (the I Want box
 // with its whole icon; the I Have box to its frame, and on 1024 x 768 without joining the dark below it near its frame),
 // a list of one row among them (its spacing from the window's),
 // and the same names were the prices 6 row spacings narrower each side (the search set by the window, not the lists).
 {
-  const nameModel = unpackNames(json), catalog = await (await fetch("../html/data/catalog.json")).json();
-  const names = [...new Set(Object.values(catalog).map((c) => c.name).filter(Boolean))];
-  for (const [file, want, have, style = "poe1"] of [["ember-short-prices-window.png", "Divine Orb", "Grand Eldritch Ember"],
+  const FRAMES = [["ember-short-prices-window.png", "Divine Orb", "Grand Eldritch Ember"],
     ["size-8.png", "Chaos Orb", "Divine Orb"], ["one-available-row-window.png", "Divine Orb", "Wild Crystallised Lifeforce"],
     ["sulphur-close-stock-window.png", "Divine Orb", "Dead Man's Sulphur"],
     ["one-row-head-flipped-window.png", "Chaos Orb", "Wild Crystallised Lifeforce"], ["size-2.png", "Chaos Orb", "Divine Orb"], ["size-full.png", "Chaos Orb", "Divine Orb"],
     ["poe2-exalted-2152x1243.png", "Exalted Orb", "Chaos Orb", "poe2"], ["sulphur-millions-window.png", "Divine Orb", "Dead Man's Sulphur"],
     // Two lines, mostly lowercase: its letter height measures 11 where the name reads at 13.
-    ["two-line-name-window.png", "Divination Scarab of The Cloister", "Chaos Orb"]]) {
+    ["two-line-name-window.png", "Divination Scarab of The Cloister", "Chaos Orb"]];
+  const nameModel = unpackNames(json), names = await namesWith(FRAMES);
+  for (const [file, want, have, style = "poe1"] of FRAMES) {
     const d = await dataOf(file), img = toLum(d), got = findAll(d, img, model, null, style), win = got.window;
     const t = performance.now(), r = readNames(img, got.place, nameModel), read = [nameOf(r.left, nameModel, names), nameOf(r.right, nameModel, names)];
     const ms = performance.now() - t;
@@ -359,10 +365,10 @@ for (const [shot, z] of Object.entries(SHOTS)) {
 // game's icons of Mortal Hope and Orb of Annulment pasted into a frame's I Have box. With the window found, the text
 // starts at the gap where the window puts it, and the name reads as with the box's own icon.
 {
-  const nameModel = unpackNames(json), catalog = await (await fetch("../html/data/catalog.json")).json();
-  const names = [...new Set(Object.values(catalog).map((c) => c.name).filter(Boolean))];
-  for (const [file, want, have, style] of [["icon-mortal-hope-window.png", "Divine Orb", "Grand Eldritch Ember", "poe1"],
-    ["icon-annulment-poe2-window.png", "Exalted Orb", "Chaos Orb", "poe2"]]) {
+  const FRAMES = [["icon-mortal-hope-window.png", "Divine Orb", "Grand Eldritch Ember", "poe1"],
+    ["icon-annulment-poe2-window.png", "Exalted Orb", "Chaos Orb", "poe2"]];
+  const nameModel = unpackNames(json), names = await namesWith(FRAMES);
+  for (const [file, want, have, style] of FRAMES) {
     const d = await dataOf(file), img = toLum(d), got = findAll(d, img, model, null, style);
     const r = readNames(img, got.place, nameModel), [best] = rankNames(r.right, nameModel, names, 1);
     eq([nameOf(r.left, nameModel, names), nameOf(r.right, nameModel, names), best?.cost < 0.25], [want, have, true], `${file}: names, the I Have name read cleanly`);
