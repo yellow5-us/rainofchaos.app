@@ -260,7 +260,10 @@ function docked(t) {
 
 const NAV = ["Home", "Recommendations", "Listings", "Market Ratios", "Volumes"];
 const navLabel = (a) => a.textContent.trim().replace(/ \(\d+\)$/, ""); // Listings (N)
-const HOME_CARDS = ["Your data", "Get the prices: Import Market Ratios", "If importing doesn't work", "Find a trade", "Support"];
+const HOME_CARDS = ["Your data", "Get the prices: Import Market Ratios", "If importing doesn't work", "Find a trade", "Troubleshooting", "Support"];
+// The Troubleshooting card's lines, in both games.
+const TROUBLESHOOTING = ["Nothing saves and you never hear a click? Use the game's default font. Prices in other fonts can't be read.",
+  "Browsers: Chrome and Firefox are fully supported. Other browsers might not work."];
 
 export const CHECKS = {
   nav: { game: "poe1", seed: "fresh", hash: "#/home", async run(t) {
@@ -321,12 +324,17 @@ export const CHECKS = {
     t.eq([text($("header a.report")), $("header a.support")], ["Report a Bug", null], "header Report a Bug link's text, and no Support link");
     t.eq($$("#main .guide section:last-child a").map(link), [["https://github.com/yellow5-us/rainofchaos.app", "_blank", "noopener"],
       ["https://ko-fi.com/prinny5", "_blank", "noopener"]], "Support card links to the code on GitHub, then Ko-fi");
+    t.eq($$("#main .guide section:nth-last-child(2) p").map(text), TROUBLESHOOTING, "Troubleshooting: the default font, then browsers");
+    t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
   } },
 
   homePoe2: { game: "poe2", seed: "empty", hash: "#/home", async run(t) {
     await ready();
     t.eq($$(".disclaimer").map(text), ["This product isn't affiliated with or endorsed by Grinding Gear Games in any way.",
       "Reading prices from Path of Exile 2 isn't fully tested yet."], "the disclaimer, then the note that reading PoE2 isn't fully tested");
+    t.eq($$("#main .guide h2").map((h) => h.textContent.trim()), HOME_CARDS, "the same cards in order");
+    t.eq($$("#main .guide section:nth-last-child(2) p").map(text), TROUBLESHOOTING, "Troubleshooting: the default font, then browsers");
+    t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
   } },
 
   tradesEmpty: { game: "poe1", seed: "empty", hash: "#/recommendations", async run(t) {
