@@ -1,23 +1,24 @@
 """Each game's catalog (names and icons) and gold fees, rebuilt by the hourly job (SPEC.md §1).
 
 The catalog maps every currency id that trades to its name and icon URL. Names come from RePoE's base_items.json
-(metadata id -> name); the few cards missing from it are matched from their ids against the trade site's card list.
-Icons are GGG CDN URLs from the trade site's static data (name -> image); otherwise from the item's art file in RePoE,
-which the CDN also serves (/image/Art/...png); cards without either share the generic card icon. Path of Exile 2 uses
-its own exports and trade site; it has no cards, and the CDN doesn't serve its art files by path, so items without a
-trade-site image get no icon (the site shows its "?" placeholder).
+(metadata id -> name). A currency keeps the icon it has; a new one gets its art file from RePoE, which GGG's CDN serves
+for Path of Exile 1 (/image/Art/...png), or the generic card icon for a card. The CDN doesn't serve Path of Exile 2's art
+files by path, so a new PoE2 currency gets no icon (the site shows its "?" placeholder). (GGG's trade site, which has
+the icons, refuses requests from AWS.)
 
-A currency already in the catalog stays while it trades or the trade site still lists it, so one that isn't trading
-this hour keeps its name; one the game retired (neither) is dropped.
+A currency already in the catalog stays until it hasn't traded in any league for RETIRE_AFTER (the job notes when each
+last traded, note_trading), so one that isn't trading this hour keeps its name and one the game retired is dropped.
 
 Gold fees (gold per unit received, the game's CurrencyExchange GoldPurchaseFee) come from poedb, one page per game, a
 row per currency: its name, then the fee ("Chaos Orb 15", "Vivid Crystallised Lifeforce 1/8"). poedb's fee is written
 for every currency it lists; one it doesn't list keeps the fee it has; fees of ids no longer in the catalog are dropped.
+If poedb fails, the fees stay as they are (only those of dropped ids go) and the catalog is still rebuilt.
 
-A source that fails or looks broken (no entries, or a rebuild that would drop more than MAX_DROP of the catalog) raises
+RePoE failing or looking broken (empty, or a rebuild that would drop more than MAX_DROP of the catalog) raises
 SourceError, and the job keeps the files it has.
 
-Local run, without touching S3 (reads the site's files, writes to a folder; default html/data):
+Local run, without touching S3 (reads the site's files, writes to a folder; default html/data; drops nothing, as it
+doesn't know when each currency last traded):
     python3 job/catalog.py [poe1|poe2] [out dir]
 """
 
@@ -30,15 +31,12 @@ import urllib.request
 CDN = "https://web.poecdn.com"
 CARD_ICON = CDN + "/image/Art/2DItems/Divination/InventoryIcon.png?scale=1"
 MAX_DROP = 0.25  # the most of the catalog one rebuild may drop
+RETIRE_AFTER = 30 * 24 * 3600  # a currency that hasn't traded in any league for this long is dropped
 GAMES = {
-    "poe1": {"repoe": "https://repoe-fork.github.io/base_items.json",
-             "static": "https://www.pathofexile.com/api/trade/data/static",
-             "gold": "https://poedb.tw/us/Currency_Exchange", "art": True,
-             "catalog_key": "html/data/catalog.json", "gold_key": "html/data/gold.json"},
-    "poe2": {"repoe": "https://repoe-fork.github.io/poe2/base_items.json",
-             "static": "https://www.pathofexile.com/api/trade2/data/static",
-             "gold": "https://poe2db.tw/us/Currency_Exchange", "art": False,
-             "catalog_key": "html/data/poe2/catalog.json", "gold_key": "html/data/poe2/gold.json"},
+    "poe1": {"repoe": "https://repoe-fork.github.io/base_items.json", "gold": "https://poedb.tw/us/Currency_Exchange",
+             "art": True, "catalog_key": "html/data/catalog.json", "gold_key": "html/data/gold.json"},
+    "poe2": {"repoe": "https://repoe-fork.github.io/poe2/base_items.json", "gold": "https://poe2db.tw/us/Currency_Exchange",
+             "art": False, "catalog_key": "html/data/poe2/catalog.json", "gold_key": "html/data/poe2/gold.json"},
 }
 
 
@@ -46,16 +44,19 @@ class SourceError(Exception):
     pass
 
 
-def squash(text):
-    return re.sub(r"[^a-z0-9]", "", text.lower())
+def note_trading(state, now):
+    """Records in the job's state (catalogSeen, {id: time}) that every currency trading now was seen trading at `now`."""
+    seen = state.setdefault("catalogSeen", {})
+    for id_ in trading_ids(state):
+        seen[id_] = now
 
 
-def build_catalog(old, ids, repoe, static, art=True):
-    """The new catalog from the old one, the trading ids, RePoE's base items and the trade site's static data.
-    Returns (catalog, report): report lists the ids "added", the names "renamed" ("old -> new"), "dropped" and
-    "unnamed" (ids no source names), and the names with "noIcon"."""
-    if not repoe or not static.get("result"):
-        raise SourceError("RePoE or the trade site's static data is empty")
+def build_catalog(old, ids, repoe, seen, now, art=True):
+    """The new catalog from the old one, the trading ids, RePoE's base items and when each currency last traded
+    (`seen`; one missing counts as trading now). Returns (catalog, report): report lists the ids "added", the names
+    "renamed" ("old -> new"), "dropped" and "unnamed" (ids RePoE doesn't name), and the names with "noIcon"."""
+    if not repoe:
+        raise SourceError("RePoE's base items are empty")
     names, arts = {}, {}
     for metadata_id, item in repoe.items():
         short = metadata_id.rsplit("/", 1)[-1]
@@ -63,30 +64,18 @@ def build_catalog(old, ids, repoe, static, art=True):
         dds = (item.get("visual_identity") or {}).get("dds_file")
         if dds and art:
             arts.setdefault(short, f"{CDN}/image/{dds.removesuffix('.dds')}.png?scale=1")
-    images, cards, listed = {}, {}, set()
-    for group in static["result"]:
-        for entry in group["entries"]:
-            listed.add(entry["text"])
-            if entry.get("image"):
-                images.setdefault(entry["text"], CDN + entry["image"])
-            if group["id"] == "Cards":
-                cards[squash(entry["text"])] = entry["text"]
 
-    catalog = {i: c for i, c in old.items() if i in ids or c.get("name") in listed}
+    catalog = {i: c for i, c in old.items() if i in ids or now - seen.get(i, now) < RETIRE_AFTER}
     dropped = sorted(c.get("name") or i for i, c in old.items() if i not in catalog)
     if len(dropped) > MAX_DROP * len(old):
         raise SourceError(f"would drop {len(dropped)} of {len(old)} currencies")
     report = {"added": [], "renamed": [], "dropped": dropped, "unnamed": [], "noIcon": []}
     for id_ in sorted(ids):
-        is_card = id_.startswith("DivinationCard")
         name = names.get(id_)
-        if not name and is_card:  # a few cards are missing from RePoE; match them by name instead
-            card = squash(id_.removeprefix("DivinationCard"))
-            name = cards.get(card) or cards.get(card.removeprefix("the"))  # ids sometimes add "The"
         if not name:
             report["unnamed"].append(id_)
             continue
-        icon = images.get(name) or arts.get(id_) or (CARD_ICON if is_card else None)
+        icon = old.get(id_, {}).get("icon") or arts.get(id_) or (CARD_ICON if id_.startswith("DivinationCard") else None)
         if not icon:
             report["noIcon"].append(name)
         if id_ not in old:
@@ -133,13 +122,16 @@ def build_gold(old, catalog, listed):
     return gold, report
 
 
-def rebuild(game, ids, old_catalog, old_gold, get_json, get_text):
-    """Both files for one game ("poe1" or "poe2") and their reports: (catalog, gold, {"catalog": ..., "gold": ...})."""
+def rebuild(game, ids, old_catalog, old_gold, seen, now, get_json, get_text):
+    """Both files for one game ("poe1" or "poe2") and their reports: (catalog, gold, {"catalog": ..., "gold": ...}).
+    poedb failing keeps the fees as they are, its report then giving the "error"."""
     cfg = GAMES[game]
-    # The small sources first, so one that refuses fails the rebuild before RePoE's 8 MB are fetched.
-    static, listed = get_json(cfg["static"]), listed_fees(get_text(cfg["gold"]))
-    catalog, cat_report = build_catalog(old_catalog, ids, get_json(cfg["repoe"]), static, cfg["art"])
-    gold, gold_report = build_gold(old_gold, catalog, listed)
+    catalog, cat_report = build_catalog(old_catalog, ids, get_json(cfg["repoe"]), seen, now, cfg["art"])
+    try:
+        gold, gold_report = build_gold(old_gold, catalog, listed_fees(get_text(cfg["gold"])))
+    except SourceError as e:
+        gold = {cid: v for cid, v in old_gold.items() if cid in catalog}
+        gold_report = {"error": str(e), "dropped": sorted(cid for cid in old_gold if cid not in catalog)}
     return catalog, gold, {"catalog": cat_report, "gold": gold_report}
 
 
@@ -156,6 +148,7 @@ def getter(user_agent):
             with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
+            e.close()
             raise SourceError(f"{url}: HTTP {e.code}") from e
         except (urllib.error.URLError, TimeoutError) as e:
             raise SourceError(f"{url}: {getattr(e, 'reason', e)}") from e
@@ -178,7 +171,7 @@ if __name__ == "__main__":
     data = "" if game == "poe1" else "/poe2"
     rates = get_json(f"{site}{data}/rates.json")
     catalog, gold, report = rebuild(game, trading_ids(rates), get_json(f"{site}/data{data}/catalog.json"),
-                                    get_json(f"{site}/data{data}/gold.json"), get_json, get_text)
+                                    get_json(f"{site}/data{data}/gold.json"), {}, 0, get_json, get_text)
     folder = out / "poe2" if game == "poe2" else out
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "catalog.json").write_text(dump(catalog))
