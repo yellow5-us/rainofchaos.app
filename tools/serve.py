@@ -3,8 +3,8 @@
     python3 tools/serve.py [port] [--fixtures]      (default 8765), then open http://localhost:8765/
 
 /version.json is this checkout's commit (local-<commit>, as a deploy by hand says). --fixtures serves the page checks'
-rates (tests/pages/rates.json and poe2/rates.json), catalogs and gold fees (tests/pages/data/) instead of the real ones,
-and their version.json;
+rates (tests/pages/rates.json and poe2/rates.json), catalogs, gold fees and font list (tests/pages/data/) instead of
+the real ones, and their version.json;
 open /tests/pages.html to run the checks (tools/pagecheck.py does it in each browser). /tests/ and /html/ are those
 folders of the repo, so the tests' imports of ../html/js/... resolve; every other path is under html/.
 """
@@ -19,7 +19,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIXTURES = {"/rates.json": "/tests/pages/rates.json", "/poe2/rates.json": "/tests/pages/poe2/rates.json", "/version.json": "/tests/pages/version.json",
-            **{f"/data/{g}{f}.json": f"/tests/pages/data/{g}{f}.json" for g in ("", "poe2/") for f in ("catalog", "gold")}}
+            **{f"/data/{g}{f}.json": f"/tests/pages/data/{g}{f}.json" for g in ("", "poe2/") for f in ("catalog", "gold")},
+            # Three fonts: Default, Test Font (the default pack again) and Blank (a pack that knows no characters).
+            "/data/fonts/index.json": "/tests/pages/data/fonts/index.json", "/data/fonts/test.json": "/html/data/fonts/default.json",
+            "/data/fonts/blank.json": "/tests/pages/data/fonts/blank.json"}
 
 
 def local_version():

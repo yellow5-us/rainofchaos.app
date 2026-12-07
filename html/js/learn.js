@@ -1,4 +1,4 @@
-// Building data/glyphs.json from the test frames (tests/snip.html): the line reader, which finds each character of a
+// Building data/fonts/default.json from the test frames (tests/snip.html): the line reader, which finds each character of a
 // line and compares it with examples of the game's font (0-9 and < > by shape; ". , :" by size and position), with its
 // examples in tests/lines.json; the row reader's masters (js/rows.js) and the names' letters, learnt with it; and their
 // packing as JSON. Never loaded by the site: the reader (js/reader.js) only reads with what's built.
@@ -425,7 +425,7 @@ export function learnNames(samples) {
   return { letters, space: median(spaces) ?? 0.3, skipped };
 }
 
-// data/glyphs.json stores the letters' columns as bytes (base64), widths and gaps to 3 decimals.
+// data/fonts/default.json stores the letters' columns as bytes (base64), widths and gaps to 3 decimals.
 const round3 = (x) => Math.round(x * 1000) / 1000;
 export function packNames({ letters, space }) {
   return {
@@ -497,7 +497,7 @@ function keep(all) {
   return kept;
 }
 
-// ---------- shipping the masters (data/glyphs.json's `rows`) ----------
+// ---------- shipping the masters (data/fonts/default.json's `rows`) ----------
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
 // The masters (grey levels as bytes), the header banners and the column heads (int8), as JSON.
 // `more`: masters from other frames ({ H, P, masters }), for characters the model's own frame doesn't have.

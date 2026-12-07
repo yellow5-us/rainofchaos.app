@@ -1,5 +1,5 @@
 // Finds the game's Currency Exchange window in a frame, the lists' places in it and the currency names (SPEC.md §4.7);
-// the rows themselves are read by js/rows.js. What builds data/glyphs.json (the line reader, learning the font) is in
+// the rows themselves are read by js/rows.js. What builds data/fonts/default.json (the line reader, learning the font) is in
 // js/learn.js.
 
 export const GRID = 16; // glyphs are compared on a GRID x GRID grid, scaled to their line's digit height
@@ -677,7 +677,7 @@ function nameBoxesAt(img, { firstY, pitch, win }) {
 
 // Names are read whole, not letter by letter: each line of a box becomes a run of columns, each column the
 // brightness over BINS bands down a strip set by the line's letter height, and every candidate name is drawn the same
-// way from letter samples (data/glyphs.json, `names`) and compared with the box by dynamic time warping. Letters that
+// way from letter samples (data/fonts/default.json, `names`) and compared with the box by dynamic time warping. Letters that
 // touch, small sizes and a cut-off pixel cost a little; a different name costs a lot.
 const BINS = 12;
 

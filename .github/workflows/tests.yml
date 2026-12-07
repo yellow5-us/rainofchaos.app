@@ -33,7 +33,7 @@ jobs:
         id: suites
         run: |
           base="$(git merge-base origin/main HEAD)"
-          if git diff --name-only "$base" HEAD | grep -qE '^(html/(js/(snip|rows|reader)\.js|data/glyphs\.json)|tests/((snip|rows)\.(html|test\.js)|lines\.json|snips/))'; then
+          if git diff --name-only "$base" HEAD | grep -qE '^(html/(js/(snip|rows|reader)\.js|data/fonts/)|tests/((snip|rows)\.(html|test\.js)|lines\.json|snips/))'; then
             echo "suites=all" >> "$GITHUB_OUTPUT"
           else
             echo "suites=pages,calc" >> "$GITHUB_OUTPUT"

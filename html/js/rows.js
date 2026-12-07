@@ -518,7 +518,7 @@ function entryInSlot(img, y, fx0, fx1, stockX, D, f, digitH, drawn, minRange, ar
   return arrow ? entryInSlot(img, y, fx0, fx1, stockX, D, f, digitH, drawn, minRange, false) : unread(bottom);
 }
 
-// ---------- shipping the masters (data/glyphs.json's `rows`) ----------
+// ---------- shipping the masters (data/fonts/default.json's `rows`) ----------
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 export function unpackModel({ H, P, masters, banners, heads, more = [] }) {
   const unpack = (list) => list.map((m) => ({ ...m, data: Float32Array.from(unb64(m.data), (v) => v / 255) }));

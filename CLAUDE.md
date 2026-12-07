@@ -11,8 +11,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   `rainofchaos:v1`), `js/history.js` (2 weeks of list reads in IndexedDB, for analysis), `js/app.js` (pages), `js/items.js` (ids, names, icons, gold, the game's hub
   currencies), `js/game.js` (per-game config: hubs, data files, starting options, storage key),
   `js/snip.js` (finds the game's window in a frame and the lists' places in it, and the currency names), `js/learn.js` (builds
-  `data/glyphs.json` for tests/snip.html: the line reader, learning the font; never loaded by the site), `js/rows.js` (reads each row in its slot by drawing reference characters at the row's size; the
-  references are in `data/glyphs.json`, `rows`), `js/reader.js` (the price reader: a worker that reads each watched frame with
+  `data/fonts/default.json` for tests/snip.html: the line reader, learning the font; never loaded by the site), `js/rows.js` (reads each row in its slot by drawing reference characters at the row's size; the
+  references are in `data/fonts/default.json`, `rows`), `js/reader.js` (the price reader: a worker that reads each watched frame with
   those two, so the page never waits on a read, sharing each read with a helper worker of itself), `js/debug/watch.js` (`?debug` only: what watching the game sees).
 - `tests/`: the browser and JavaScriptCore tests (they import `../html/js/…`), the page checks and the test frames
   (`tests/snips/`). Not deployed.
@@ -28,7 +28,7 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/calc.test.js`
   (all three, see the global CLAUDE.md). No Node.
 - Snip reader tests: `tests/snip.html` and `tests/rows.html` in Firefox and Chrome
-  (`python3 tools/pagecheck.py --suite snip,rows`, below; they decode PNGs, so not in JavaScriptCore). snip.html's button rebuilds `html/data/glyphs.json` (the names' letters and the row reader's references) and
+  (`python3 tools/pagecheck.py --suite snip,rows`, below; they decode PNGs, so not in JavaScriptCore). snip.html's button rebuilds `html/data/fonts/default.json` (the names' letters and the row reader's references) and
   `tests/lines.json` (the line reader's examples, which the references are read with) from `tests/snips/`; do that after adding snips or changing how either reader reads, then run both.
 - Job tests: `python3 -m unittest discover -s job -q`
 - Local site: `python3 tools/serve.py` (serves `html/` at `/`, `/poe1` and `/poe2` like S3 does, and `/tests/` and `/html/`

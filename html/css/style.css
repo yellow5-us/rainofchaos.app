@@ -39,7 +39,7 @@ header {
 .brand { font-weight: 700; color: var(--accent); text-decoration: none; font-size: 1.1rem; }
 /* The game and league switchers sit with the brand, small and quiet. */
 .brand-group { display: inline-flex; align-items: center; gap: 0.4rem; }
-#game, #league { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--line);
+#game, #league, #live-font { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--line);
   border-radius: 999px; padding: 0.05rem 0.4rem; cursor: pointer; }
 nav { display: flex; gap: 1rem; }
 nav a { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); text-decoration: none; }
@@ -364,6 +364,8 @@ dialog .dialog-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 0.5r
 tr.live-panel td { padding: 0 0 0.75rem; }
 .live-box { padding: 0 1rem; margin-bottom: 0.5rem; color: var(--muted); }
 .live-box p { margin: 0 0 0.35rem; }
+/* The font the game's text is read in, above the status line. */
+.live-font { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 0.85rem; }
 /* The status line, first in the panel: one place and one look for all of them; errors in red. */
 tr.live-panel p.live-status { margin: 0 0 1.25rem; color: var(--accent); font-weight: 600; }
 tr.live-panel p.live-status-error { color: var(--neg); }

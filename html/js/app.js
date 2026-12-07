@@ -54,6 +54,16 @@ let editingManual = null; // "where|rowKey|side": the Manual price's number bein
 let live = {};
 let reader = null; // the price reader (js/reader.js), a worker started the first time the game is watched
 const CAN_WATCH = !!navigator.mediaDevices?.getDisplayMedia; // screen sharing (SPEC.md §4.7)
+// The fonts the price reader knows (data/fonts/index.json, SPEC.md §4.7): Default, then each font pack. The one picked
+// in the import window is kept in this browser, for both games; one no longer listed reads as Default.
+const FONT_KEY = "rainofchaos:font";
+let fonts = [{ id: "default", name: "Default" }], fontPicked = null;
+const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = list; render(); }).catch(() => {});
+function fontId() {
+  let id = fontPicked;
+  try { id = localStorage.getItem(FONT_KEY) ?? id; } catch { /* storage blocked: the one picked on this page */ }
+  return fonts.some((f) => f.id === id) ? id : "default";
+}
 const GAME_WINDOW = game.id === "poe1" ? "Path of Exile" : "Path of Exile 2"; // the game window's title, to share
 const SHARE_NAME = `Share ${GAME_WINDOW} Screen`; // what the import window's record button does (its hover), asking for it
 
@@ -1372,15 +1382,16 @@ function closeLive() {
   live = {};
 }
 
-// The price reader's worker, started once with the catalog's names. false if it can't be started.
+// The price reader's worker, started once with the catalog's names and the font picked. false if it can't be started.
 async function loadReader() {
   if (reader) return true;
   try {
+    await fontsLoaded;
     const worker = new Worker(new URL("./reader.js", import.meta.url), { type: "module" });
     const ok = await new Promise((done) => {
       worker.onmessage = ({ data }) => done(!!data.ready);
       worker.onerror = () => done(false);
-      worker.postMessage({ names: catalogNames() });
+      worker.postMessage({ names: catalogNames(), font: fontId() });
     });
     if (!ok) { worker.terminate(); return false; }
     let id = 0;
@@ -1676,7 +1687,10 @@ const importSteps = () => `<ol class="import-steps">
       <li>In the game, ${game.id === "poe1" ? "talk to Faustus and open" : "open"} the <b>Currency Exchange</b>. Choose one currency under <b>I Want</b> and one under <b>I Have</b>.</li>
       <li>Hover over <b>Market Ratio</b> and hold <b>Alt</b>.</li>
       <li>When you hear a click, that pair is saved. Repeat steps <b>3</b> to <b>5</b> for each pair.</li></ol>`;
-// Import Market Ratios' panel: the status line, the latest pair read and the preview. The steps only show when the
+// The font the game's text is read in: Default, then each font pack.
+const fontPick = () => `<label class="live-font">Font <select id="live-font">${fonts.map((f) =>
+  `<option value="${esc(f.id)}"${f.id === fontId() ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
+// Import Market Ratios' panel: the font, the status line, the latest pair read and the preview. The steps only show when the
 // title bar's help button is on.
 function livePanel() {
   if (!CAN_WATCH) return statusLine(NO_SHARING, "error");
@@ -1694,7 +1708,7 @@ function livePanel() {
   const help = panelHelp ? importSteps() : "";
   // The preview's place is kept from the start: a stand-in the size it'll be (16:9, as wide as the panel) until the
   // shared window shows there.
-  return `${help}<div class="live-box">${status}${last}<div class="live-preview-slot"><div class="live-image live-preview preview-wait" role="img" aria-label="Preview">${PREVIEW_ICON}</div></div></div>`;
+  return `${help}<div class="live-box">${fontPick()}${status}${last}<div class="live-preview-slot"><div class="live-image live-preview preview-wait" role="img" aria-label="Preview">${PREVIEW_ICON}</div></div></div>`;
 }
 
 // A read's prices into the pair's boxes and its order book (SPEC.md §3.2a).
@@ -1810,6 +1824,12 @@ function bookFor(name, key) {
 
 main.addEventListener("change", (e) => {
   const input = e.target;
+  if (input.id === "live-font") {
+    fontPicked = input.value;
+    try { localStorage.setItem(FONT_KEY, input.value); } catch { /* storage blocked: kept until the page is left */ }
+    reader?.({ font: input.value });
+    return;
+  }
   if (input.id === "start-amount") {
     const n = Math.floor(Number(input.value));
     store.state.start[baseId()] = n > 0 ? n : 1;
