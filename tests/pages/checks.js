@@ -1533,15 +1533,20 @@ export const CHECKS = {
     await waitFor(() => $$("#fp-pairs tr").length > 1);
     t.eq([w.location.hash, $$("nav a.active").length, $("header a.font-pack").classList.contains("active")], ["#/font-pack", 0, true], "the header's icon opens it, lit");
     const plain = (el) => el.textContent.replace(/\s+/g, " ").trim();
-    t.eq([plain($("#fp-pairs tr")), titles($("#fp-pairs tr"))], ["Chaos Orb Divine Orb Next", ["Chaos Orb", "Divine Orb"]], "the hubs' pair first, with their icons");
+    const state = (tr) => [tr.classList.contains("fp-now"), $(".fp-check", tr)?.getAttribute("aria-label"), !!$(".fp-check.on svg", tr), !!$("button.fp-again", tr)];
+    t.eq([plain($("#fp-pairs tr")), titles($("#fp-pairs tr")), state($("#fp-pairs tr")), state($$("#fp-pairs tr")[1])],
+      ["Chaos Orb Divine Orb", ["Chaos Orb", "Divine Orb"], [true, "Not saved yet", false, false], [false, "Not saved yet", false, false]],
+      "the hubs' pair first, with their icons, the one to show; every pair an empty box, no button to save it again");
     const name = $("#fp-name");
     name.value = "Check Font";
     name.dispatchEvent(new w.Event("input", { bubbles: true }));
     media.get = () => streamOf("/tests/snips/size-full.png");
     await click($("#fp-share"));
     t.ok(await waitFor(() => /Saved Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "saved", text($("#fp-status")));
-    t.eq([$$("#fp-prices input").length, $$("#fp-prices table img").length, plain($$("#fp-pairs tr")[0]).endsWith("Saved Again"), plain($$("#fp-pairs tr")[1]).endsWith("Next")],
-      [12, 12, true, true], "its 12 rows to type, each with its picture; the next pair is the one to show");
+    t.eq([$$("#fp-prices input").length, $$("#fp-prices table img").length, state($$("#fp-pairs tr")[0]), state($$("#fp-pairs tr")[1])],
+      [12, 12, [false, "Saved", true, true], [true, "Not saved yet", false, false]],
+      "its 12 rows to type, each with its picture; it's checked, with the button to save it again; the next pair is the one to show");
+    t.eq($("button.fp-again", $("#fp-pairs tr")).title, "Save again", "that button's name on hover");
     t.eq($$("#fp-pairs tr")[0].querySelectorAll("td.fp-boxes img").length, 2, "the saved pair shows its two name boxes, to check it's that pair");
     const ROWS = ["363:1 1,089", "362:1 18,824", "360:1 11,160", "356:1 36,668", "355:1 20,590", "<355:1 4,009,739",
       "366:1 181", "366.50:1 10", "367:1 97", "368:1 9", "369:1 5", ">369:1 3,028"];

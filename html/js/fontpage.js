@@ -12,6 +12,8 @@ const ISSUE = "https://github.com/yellow5-us/rainofchaos.app/issues/new?template
 const LOCAL_PACK_KEY = "rainofchaos:font-pack", FONT_KEY = "rainofchaos:font";
 const LOOK_EVERY = 300;
 const LISTS = ["available", "competing"];
+const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const RETRY = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19.5 4v4h-4"/></svg>`;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -74,10 +76,11 @@ function pairRows() {
     const saved = savedFor(i), now = !saved && i === state.at;
     // A saved pair shows its frame's two name boxes, to check it's the pair asked for.
     const box = (src, side) => (src ? `<img src="${src}" alt="${side} as saved">` : `<span class="muted">${side} not found</span>`);
+    // Saved: a green check, then the button to save it again; not yet: an empty box.
     return `<tr class="${now ? "fp-now" : ""}"><td>${app.icon(want)} ${esc(app.nameOf(want))}</td><td>${app.icon(have)} ${esc(app.nameOf(have))}</td>
-      <td>${saved ? `<span class="fp-saved">Saved</span>` : now ? "Next" : ""}</td>
-      <td class="fp-boxes">${saved ? `${box(saved.names[0], "I Want")}${box(saved.names[1], "I Have")}` : ""}</td>
-      <td>${saved ? `<button type="button" class="fp-again" data-fp-again="${i}">Again</button>` : ""}</td></tr>`;
+      <td class="fp-state">${saved ? `<span class="fp-check on" role="img" aria-label="Saved" title="Saved">${CHECK}</span><button type="button" class="fp-again" data-fp-again="${i}" title="Save again" aria-label="Save again">${RETRY}</button>`
+        : `<span class="fp-check" role="img" aria-label="Not saved yet" title="Not saved yet"></span>`}</td>
+      <td class="fp-boxes">${saved ? `${box(saved.names[0], "I Want")}${box(saved.names[1], "I Have")}` : ""}</td></tr>`;
   }).join("");
 }
 function prices() {

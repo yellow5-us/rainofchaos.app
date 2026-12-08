@@ -436,7 +436,16 @@ table.fp-pairs { width: auto; border-collapse: collapse; margin: 0 0 0.75rem; }
 table.fp-pairs td { padding: 0.25rem 1.25rem 0.25rem 0; white-space: nowrap; }
 table.fp-pairs tr.fp-now td { color: var(--accent); font-weight: 600; }
 .fp-saved { color: var(--pos); font-weight: 600; }
-button.fp-again { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
+/* A pair's state: an empty box until it's saved, then a green check and, right of it, the button to save it again (the
+   Listings steps' boxes). */
+td.fp-state { white-space: nowrap; }
+.fp-check, button.fp-again { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem;
+  padding: 0; border: 1px solid var(--muted); border-radius: 6px; vertical-align: middle; color: var(--text); }
+.fp-check.on { background: var(--pos); border-color: var(--pos); color: var(--panel); }
+.fp-check svg { width: 0.8rem; height: 0.8rem; }
+button.fp-again { margin-left: 0.3rem; background: none; }
+button.fp-again svg { width: 0.9rem; height: 0.9rem; }
+button.fp-again:hover { background: color-mix(in srgb, var(--text) 9%, var(--bg)); border-color: var(--text); }
 td.fp-boxes img { height: 1.9rem; width: auto; border-radius: 3px; vertical-align: middle; }
 td.fp-boxes img + * { margin-left: 0.4rem; }
 .fp-need { color: var(--accent); }
