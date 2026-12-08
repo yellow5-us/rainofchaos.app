@@ -1496,38 +1496,26 @@ export const CHECKS = {
     t.ok(await waitFor(() => /Imported prices/.test(text($(".live-status"))), 20000), "the window shown: imported");
   } },
 
-  // The import window's Font (SPEC.md §4.7): Default picked at first, then every font pack (the fixtures' Test Font, the
-  // default pack again, and Blank, which knows no characters). Reading uses the one picked: with Blank nothing reads,
-  // and picking Test Font while watching reads at once. The pick is kept in this browser.
+  // Fonts (SPEC.md §4.7): the import window has no Font to pick; the reader reads with the one kept in this browser (the
+  // fixtures list Test Font, the default pack again, and Blank, which knows no characters): with Blank nothing reads, with
+  // Test Font, a pack made here, or one no longer listed (as Default), it does.
   fonts: { game: "poe1", seed: "empty", hash: "#/market-ratios", async run(t, seed, page) {
     await ready();
-    await click($("[data-live-tab]"));
-    await waitFor(() => $$("#live-font option").length === 3);
-    t.eq([$$("#live-font option").map(text), $("#live-font").value, text($(".live-font"))?.startsWith("Font")],
-      [["Default", "Test Font", "Blank"], "default", true], "Font: Default picked, then every font pack");
-    const pick = (id) => { const sel = $("#live-font"); sel.value = id; sel.dispatchEvent(new w.Event("change", { bubbles: true })); };
-    pick("blank");
-    t.eq(w.localStorage.getItem("rainofchaos:font"), "blank", "the pick is kept in this browser");
-    await click($("[data-live-tab]")); // hidden again: importFrom shows it
-    await importFrom("/tests/snips/size-5.png", /Waiting for price info/);
-    await sleep(4000);
-    t.eq([text($(".live-status")), saved(STORAGE.poe1).leagues?.[LEAGUE.poe1]?.ratios ?? {}], ["Waiting for price info.", {}], "Blank: nothing read");
-    pick("test");
-    t.ok(await waitFor(() => /Imported prices/.test(text($(".live-status"))), 20000), "Test Font picked while watching: imported");
-    await page.open("/poe1#/market-ratios", "/poe1");
-    await ready();
-    await waitFor(() => $$("#live-font option").length === 3);
-    t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
-    // A pack made in this browser (its { name, pack } kept): listed last, and read with when picked.
+    t.eq([$$("#live-font, .live-font").length, $$("#live-dialog select").length], [0, 0], "no Font in the import window");
+    const readsWith = async (font, made = null) => {
+      w.localStorage.setItem("rainofchaos:font", font);
+      if (made) w.localStorage.setItem("rainofchaos:font-pack", JSON.stringify(made));
+      await page.open("/poe1#/market-ratios", "/poe1");
+      await ready();
+      const r = await importFrom("/tests/snips/size-5.png", /Imported prices|Waiting for price info/);
+      if (/Waiting/.test(r.status)) await waitFor(() => /Imported prices/.test(text($(".live-status"))), 4000);
+      return /Imported prices/.test(text($(".live-status")));
+    };
+    t.eq(await readsWith("blank"), false, "Blank kept: nothing read");
+    t.eq(await readsWith("test"), true, "Test Font kept: read");
     const pack = await (await fetch("/html/data/fonts/default.json")).json();
-    w.localStorage.setItem("rainofchaos:font-pack", JSON.stringify({ name: "Mine", pack }));
-    w.localStorage.setItem("rainofchaos:font", "local");
-    await page.open("/poe1#/market-ratios", "/poe1");
-    await ready();
-    await waitFor(() => $$("#live-font option").length === 4);
-    t.eq([$$("#live-font option").map(text).at(-1), $("#live-font").value], ["Mine (made here)", "local"], "a pack made here: listed last, picked");
-    const r = await importFrom("/tests/snips/size-5.png", /Imported prices/);
-    t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "and read with");
+    t.eq(await readsWith("local", { name: "Mine", pack }), true, "a pack made here kept: read with it");
+    t.eq(await readsWith("gone"), true, "one no longer listed: read as Default");
   } },
 
   // Chaos ↔ Divine's latest hour thin and far off (1,600 chaos a div, against the capture's 368 and the recent hours' and

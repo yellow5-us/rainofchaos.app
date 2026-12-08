@@ -55,20 +55,20 @@ let live = {};
 let reader = null; // the price reader (js/reader.js), a worker started the first time the game is watched
 const CAN_WATCH = !!navigator.mediaDevices?.getDisplayMedia; // screen sharing (SPEC.md §4.7)
 // The fonts the price reader knows (data/fonts/index.json, SPEC.md §4.7): Default, then each font pack, then one made
-// in this browser ("local", its { name, pack } kept under LOCAL_PACK_KEY). The one picked in the import window
-// is kept in this browser, for both games; one no longer listed reads as Default.
+// in this browser ("local", its { name, pack } kept under LOCAL_PACK_KEY). It reads with the one kept in this browser
+// (FONT_KEY, for both games; nothing on the site sets it yet); none, or one no longer listed, reads as Default.
 const FONT_KEY = "rainofchaos:font", LOCAL_PACK_KEY = "rainofchaos:font-pack";
 function localPack() {
   try { return JSON.parse(localStorage.getItem(LOCAL_PACK_KEY)); } catch { return null; }
 }
 const withLocal = (list) => { const mine = localPack(); return mine ? [...list, { id: "local", name: `${mine.name} (made here)` }] : list; };
-let fonts = withLocal([{ id: "default", name: "Default" }]), fontPicked = null;
-const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = withLocal(list); render(); }).catch(() => {});
+let fonts = withLocal([{ id: "default", name: "Default" }]);
+const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = withLocal(list); }).catch(() => {});
 // What the reader is told to read with: the font, and the pack itself for one made here.
 const fontMessage = (id) => ({ font: id, ...(id === "local" ? { pack: localPack()?.pack } : {}) });
 function fontId() {
-  let id = fontPicked;
-  try { id = localStorage.getItem(FONT_KEY) ?? id; } catch { /* storage blocked: the one picked on this page */ }
+  let id = null;
+  try { id = localStorage.getItem(FONT_KEY); } catch { /* storage blocked: Default */ }
   return fonts.some((f) => f.id === id) ? id : "default";
 }
 const GAME_WINDOW = game.id === "poe1" ? "Path of Exile" : "Path of Exile 2"; // the game window's title, to share
@@ -1691,10 +1691,7 @@ const importSteps = () => `<ol class="import-steps">
       <li>In the game, ${game.id === "poe1" ? "talk to Faustus and open" : "open"} the <b>Currency Exchange</b>. Choose one currency under <b>I Want</b> and one under <b>I Have</b>.</li>
       <li>Hover over <b>Market Ratio</b> and hold <b>Alt</b>.</li>
       <li>When you hear a click, that pair is saved. Repeat steps <b>3</b> to <b>5</b> for each pair.</li></ol>`;
-// The font the game's text is read in: Default, then each font pack.
-const fontPick = () => `<label class="live-font">Font <select id="live-font">${fonts.map((f) =>
-  `<option value="${esc(f.id)}"${f.id === fontId() ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
-// Import Market Ratios' panel: the font, the status line, the latest pair read and the preview. The steps only show when the
+// Import Market Ratios' panel: the status line, the latest pair read and the preview. The steps only show when the
 // title bar's help button is on.
 function livePanel() {
   if (!CAN_WATCH) return statusLine(NO_SHARING, "error");
@@ -1712,7 +1709,7 @@ function livePanel() {
   const help = panelHelp ? importSteps() : "";
   // The preview's place is kept from the start: a stand-in the size it'll be (16:9, as wide as the panel) until the
   // shared window shows there.
-  return `${help}<div class="live-box">${fontPick()}${status}${last}<div class="live-preview-slot"><div class="live-image live-preview preview-wait" role="img" aria-label="Preview">${PREVIEW_ICON}</div></div></div>`;
+  return `${help}<div class="live-box">${status}${last}<div class="live-preview-slot"><div class="live-image live-preview preview-wait" role="img" aria-label="Preview">${PREVIEW_ICON}</div></div></div>`;
 }
 
 // A read's prices into the pair's boxes and its order book (SPEC.md §3.2a).
@@ -1828,12 +1825,6 @@ function bookFor(name, key) {
 
 main.addEventListener("change", (e) => {
   const input = e.target;
-  if (input.id === "live-font") {
-    fontPicked = input.value;
-    try { localStorage.setItem(FONT_KEY, input.value); } catch { /* storage blocked: kept until the page is left */ }
-    reader?.(fontMessage(input.value));
-    return;
-  }
   if (input.id === "start-amount") {
     const n = Math.floor(Number(input.value));
     store.state.start[baseId()] = n > 0 ? n : 1;
