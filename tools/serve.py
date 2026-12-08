@@ -1,5 +1,4 @@
-"""Serve html/ locally like production: /poe1 and /poe2 are the page itself (index.html), and /font-pack is
-font-pack.html, as on S3.
+"""Serve html/ locally like production: /poe1 and /poe2 are the page itself (index.html), as on S3.
 
     python3 tools/serve.py [port] [--fixtures]      (default 8765), then open http://localhost:8765/
 
@@ -39,8 +38,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/poe1", "/poe2"):
             self.path = "/index.html"
-        elif path == "/font-pack":
-            self.path = "/font-pack.html"
         elif self.fixtures and path in FIXTURES:
             self.path = FIXTURES[path]
         elif path == "/version.json":

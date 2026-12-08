@@ -1,4 +1,4 @@
-// Font pack tests (SPEC.md §4.7): js/fontpack.js, which Make a Font Pack builds packs with. Browser only: open packs.html.
+// Font pack tests (SPEC.md §4.7): js/fontpack.js, which the Font Pack page builds packs with. Browser only: open packs.html.
 // A pack built from the default font's frames as a player would make one (rows typed, names known) reads the test frames
 // as the shipped pack does; and every contributed pack (data/fonts/index.json, its frames in tests/fonts/<id>/) is built
 // again from its frames and reads them. The button downloads every contributed pack, built again.

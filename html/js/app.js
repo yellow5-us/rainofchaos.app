@@ -17,6 +17,7 @@ import {
 import * as store from "./store.js";
 import { boughtRate, undercutRate } from "./undercut.js";
 import { game } from "./game.js";
+import { fontPackClick, fontPackInput, fontPackPage, setupFontPack, stopFontPackShare } from "./fontpage.js";
 
 setCurrencies(game);
 
@@ -55,15 +56,20 @@ let live = {};
 let reader = null; // the price reader (js/reader.js), a worker started the first time the game is watched
 const CAN_WATCH = !!navigator.mediaDevices?.getDisplayMedia; // screen sharing (SPEC.md §4.7)
 // The fonts the price reader knows (data/fonts/index.json, SPEC.md §4.7): Default, then each font pack, then one made
-// in this browser by Make a Font Pack ("local", its pack kept under LOCAL_PACK_KEY). The one picked in the import window
+// in this browser by Font Pack ("local", its pack kept under LOCAL_PACK_KEY). The one picked in the import window
 // is kept in this browser, for both games; one no longer listed reads as Default.
 const FONT_KEY = "rainofchaos:font", LOCAL_PACK_KEY = "rainofchaos:font-pack";
 function localPack() {
   try { return JSON.parse(localStorage.getItem(LOCAL_PACK_KEY)); } catch { return null; }
 }
 const withLocal = (list) => { const mine = localPack(); return mine ? [...list, { id: "local", name: `${mine.name} (made here)` }] : list; };
-let fonts = withLocal([{ id: "default", name: "Default" }]), fontPicked = null;
-const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fonts = withLocal(list); render(); }).catch(() => {});
+let fontsIndex = [{ id: "default", name: "Default" }], fonts = withLocal(fontsIndex), fontPicked = null;
+const fontsLoaded = fetch("/data/fonts/index.json").then((r) => r.json()).then((list) => { fontsIndex = list; fonts = withLocal(list); render(); }).catch(() => {});
+// A pack made here, or another font picked (Font Pack): listed and read with from now on.
+function fontsChanged() {
+  fonts = withLocal(fontsIndex);
+  reader?.(fontMessage(fontId()));
+}
 // What the reader is told to read with: the font, and the pack itself for one made here.
 const fontMessage = (id) => ({ font: id, ...(id === "local" ? { pack: localPack()?.pack } : {}) });
 function fontId() {
@@ -1203,8 +1209,9 @@ function render() {
   const home = page === "home";
   // Recommendations: #/recommendations[/<mode>]; item pages: #/item/<id>/<mode>.
   const mode = (page === "recommendations" ? arg : modeArg) ?? DEFAULT_MODE; // a mode not in MODES fails to draw
-  const navTarget = home || ["listings", "volumes", "market-ratios"].includes(page) ? page : "recommendations"; // item pages are under Recommendations
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${navTarget}`));
+  const navTarget = home || ["listings", "volumes", "market-ratios", "font-pack"].includes(page) ? page : "recommendations"; // item pages are under Recommendations
+  document.querySelectorAll("nav a, header a.font-pack").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#/${navTarget}`));
+  if (page !== "font-pack") stopFontPackShare(); // its sharing ends with the page
   // The League dropdown is filled from the rates, so it shows once they've loaded.
   $(".league").hidden = !rates;
   $('nav a[href="#/listings"] span').textContent = rates ? `Listings (${num(leagueListings(false).length)})` : "Listings";
@@ -1223,12 +1230,15 @@ function render() {
     : page === "listings" ? listingsPage(arg === "completed")
     : page === "market-ratios" ? ratesPage(ratioTab(arg))
     : page === "volumes" ? volumesPage()
+    : page === "font-pack" ? fontPackPage()
     : summaryPage(mode);
   const before = markNext ? rowTexts() : null;
   markNext = false;
   // The Cancelled box or a Manual ratio being typed in keeps the focus, and what's typed, through the redraw.
   const typing = document.activeElement?.id === "cancel-left" ? document.activeElement.value : null;
   const ratioTyping = document.activeElement?.id === "manual-ratio" ? document.activeElement.value : null;
+  // Font Pack's boxes keep the focus and the caret through a redraw (what's typed is in its state).
+  const fp = /^fp-/.test(document.activeElement?.id) ? { id: document.activeElement.id, at: document.activeElement.selectionStart } : null;
   main.innerHTML = content
     + liveDialog()
     + ratioDialog()
@@ -1257,6 +1267,8 @@ function render() {
     });
   }
   if ($("#manual-ratio")) Object.assign($("#manual-ratio"), ratioTyping != null ? { value: ratioTyping } : {}).focus();
+  const box = fp && document.getElementById(fp.id);
+  if (box) { box.focus(); if (fp.at != null) box.setSelectionRange?.(fp.at, fp.at); }
 }
 
 // After a scan, whatever it changed on the page behind the dialog lights up and fades (SPEC.md §4.7): a Trade
@@ -1921,6 +1933,7 @@ window.addEventListener("scroll", () => placeCancelBox(), true);
 
 main.addEventListener("input", (e) => {
   const t = e.target;
+  if (fontPackInput(e)) return;
   if (t.id === "search") {
     query = t.value;
     pageNo = 1;
@@ -1932,6 +1945,7 @@ main.addEventListener("input", (e) => {
 });
 
 main.addEventListener("click", (e) => {
+  if (fontPackClick(e)) return;
   const pick = e.target.closest("[data-pick-route]")?.dataset.pickRoute;
   if (pick) {
     const [item, route] = pick.split(/\|(.*)/s);
@@ -2228,4 +2242,6 @@ function loadData() {
   return dataLoad;
 }
 
+setupFontPack({ game, render, icon, nameOf, names: catalogNames, league: () => rates?.leagues[league()], hubs: () => currencies.hubs,
+  windowName: GAME_WINDOW, fontsChanged });
 render();

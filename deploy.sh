@@ -55,10 +55,10 @@ deploy_site() {
   # The bucket's html/ is the site (CloudFront's origin path); html/ here is all of it but what's excluded below.
   # No build step and no hashed filenames, so every file revalidates (ETag) instead of caching for long.
   # --delete must never touch what the job writes (the rates, catalogs and gold fees), what this writes just after
-  # (version.json, the game pages, /font-pack) or the pages uploaded by hand (debug-algorithm/).
+  # (version.json, the game pages) or the pages uploaded by hand (debug-algorithm/).
   aws s3 sync html/ "s3://$BUCKET/html/" --delete --exclude rates.json --exclude "poe2/rates.json" \
     --exclude "data/catalog.json" --exclude "data/gold.json" --exclude "data/poe2/catalog.json" --exclude "data/poe2/gold.json" \
-    --exclude version.json --exclude poe1 --exclude poe2 --exclude font-pack --exclude "debug-algorithm/*" \
+    --exclude version.json --exclude poe1 --exclude poe2 --exclude "debug-algorithm/*" \
     --cache-control "no-cache"
   # The version ?debug's log and Download reads name: the release's (VERSION, from the workflow: 2026-10-11-1), or this
   # commit's for a deploy by hand.
@@ -70,8 +70,6 @@ deploy_site() {
   for game in poe1 poe2; do
     aws s3 cp html/index.html "s3://$BUCKET/html/$game" --content-type "text/html; charset=utf-8" --cache-control "no-cache"
   done
-  # Make a Font Pack, at /font-pack.
-  aws s3 cp html/font-pack.html "s3://$BUCKET/html/font-pack" --content-type "text/html; charset=utf-8" --cache-control "no-cache"
 
   local dist_id
   dist_id=$(aws cloudfront list-distributions \

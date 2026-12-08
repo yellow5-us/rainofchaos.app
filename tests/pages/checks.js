@@ -318,7 +318,10 @@ export const CHECKS = {
     t.eq(text($("#main .guide > :first-child")), "This site helps guide your Currency Exchange usage to make profits.", "first card, above the disclaimer");
     const link = (a) => [a?.getAttribute("href"), a?.target, a?.rel];
     t.eq(link($("header a.report")), ["https://github.com/yellow5-us/rainofchaos.app/issues/new?template=problem.yml", "_blank", "noopener"], "header Report a Bug link opens a new GitHub issue in a new tab");
-    t.eq([text($("header a.report")), $("header a.support")], ["Report a Bug", null], "header Report a Bug link's text, and no Support link");
+    t.eq([text($("header a.report")), $("header a.report").getAttribute("aria-label"), $("header a.report").title, !!$("header a.report svg"), $("header a.support")],
+      ["", "Report a Bug", "Report a Bug", true, null], "header Report a Bug: the bug icon, its name on hover; no Support link");
+    t.eq([$("header a.font-pack")?.getAttribute("href"), $("header a.font-pack")?.title, $("header a.font-pack")?.nextElementSibling === $("header a.report")],
+      ["#/font-pack", "Font Pack", true], "header Font Pack: its icon, left of Report a Bug");
     t.eq($$("#main .guide section:last-child a").map(link), [["https://github.com/yellow5-us/rainofchaos.app", "_blank", "noopener"],
       ["https://ko-fi.com/prinny5", "_blank", "noopener"]], "Support card links to the code on GitHub, then Ko-fi");
     t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
@@ -1520,31 +1523,41 @@ export const CHECKS = {
     t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
   } },
 
-  // Make a Font Pack (/font-pack, SPEC.md §4.7): the hubs' pair first; a shared window with both lists showing and holding
-  // still is captured for it; its rows typed (a wrong one marked), the pack built reads it back; the download is a zip of
-  // the frame, its labels and the pack; used in this browser, the import window's Font lists and picks it, and it reads.
+  // Font Pack (#/font-pack, SPEC.md §4.7): the header's icon opens it; the hubs' pair first; a shared window with both
+  // lists showing and holding still is saved for it; its rows typed (a wrong one marked), the pack built reads it back
+  // (through a redraw, which keeps what's typed and the focus); the download is a zip of the frame, its labels and the
+  // pack; used in this browser, the import window's Font lists and picks it, and it reads.
   fontPackMaker: { game: "poe1", seed: "empty", hash: "#/home", async run(t, seed, page) {
-    await page.open("/font-pack", "/font-pack");
-    await waitFor(() => $$("#fp-pairs li").length > 1);
-    t.eq(text($("#fp-pairs li")), "I Want Chaos Orb, I Have Divine Orb: Show it now", "the hubs' pair first");
+    await ready();
+    await click($("header a.font-pack"));
+    await waitFor(() => $$("#fp-pairs tr").length > 1);
+    t.eq([w.location.hash, $$("nav a.active").length, $("header a.font-pack").classList.contains("active")], ["#/font-pack", 0, true], "the header's icon opens it, lit");
+    const plain = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    t.eq([plain($("#fp-pairs tr")), titles($("#fp-pairs tr"))], ["Chaos Orb Divine Orb Next", ["Chaos Orb", "Divine Orb"]], "the hubs' pair first, with their icons");
     const name = $("#fp-name");
     name.value = "Check Font";
     name.dispatchEvent(new w.Event("input", { bubbles: true }));
     media.get = () => streamOf("/tests/snips/size-full.png");
     await click($("#fp-share"));
-    t.ok(await waitFor(() => /Captured Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "captured", text($("#fp-status")));
-    t.eq([$$("#fp-shots input").length, $$("#fp-shots img").length, /Show it now/.test(text($$("#fp-pairs li")[1]))], [12, 12, true],
-      "its 12 rows to type, each with its picture; the next pair is the one to show");
+    t.ok(await waitFor(() => /Saved Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "saved", text($("#fp-status")));
+    t.eq([$$("#fp-prices input").length, $$("#fp-prices table img").length, plain($$("#fp-pairs tr")[0]).endsWith("Saved Again"), plain($$("#fp-pairs tr")[1]).endsWith("Next")],
+      [12, 12, true, true], "its 12 rows to type, each with its picture; the next pair is the one to show");
     const ROWS = ["363:1 1,089", "362:1 18,824", "360:1 11,160", "356:1 36,668", "355:1 20,590", "<355:1 4,009,739",
       "366:1 181", "366.50:1 10", "367:1 97", "368:1 9", "369:1 5", ">369:1 3,028"];
     const type = (input, value) => { input.value = value; input.dispatchEvent(new w.Event("input", { bubbles: true })); };
-    type($$("#fp-shots input")[0], "363 1,089");
-    t.eq($$("#fp-shots input")[0].getAttribute("aria-invalid"), "true", "a row not as the game shows it is marked");
-    $$("#fp-shots input").forEach((input, i) => type(input, ROWS[i]));
-    t.ok(!/characters in rows/.test(text($("#fp-missing"))), "every row character typed", text($("#fp-missing")));
+    type($$("#fp-prices input")[0], "363 1,089");
+    t.eq($$("#fp-prices input")[0].getAttribute("aria-invalid"), "true", "a row not as the game shows it is marked");
+    $$("#fp-prices input").forEach((input, i) => type(input, ROWS[i]));
+    t.eq(text($("#fp-prices > p:nth-child(2)")), "That's every character.", "every row character typed");
+    const box = $$("#fp-prices input")[3];
+    box.focus();
+    box.setSelectionRange(2, 2);
+    w.dispatchEvent(new w.HashChangeEvent("hashchange", { oldURL: w.location.href, newURL: w.location.href }));
+    t.eq([w.document.activeElement?.id, w.document.activeElement?.selectionStart, $$("#fp-prices input")[3].value], ["fp-row-0-available-3", 2, ROWS[3]],
+      "a redraw keeps what's typed, the focus and the caret");
     await click($("#fp-build"));
     await waitFor(() => $("#fp-download"), 20000);
-    t.ok(/Every capture reads back as typed/.test(text($("#fp-result"))), "the pack reads its capture back", text($("#fp-result")));
+    t.ok(/Every pair reads back as typed/.test(text($("#fp-finish"))), "the pack reads its pair back", text($("#fp-finish")));
     const a = $("#fp-download"), bytes = new Uint8Array(await (await w.fetch(a.href)).arrayBuffer()), inside = new TextDecoder().decode(bytes);
     t.eq([a.download, [bytes[0], bytes[1]], ["01.png", "labels.json", "pack.json"].every((f) => inside.includes(f))], ["check-font-font-pack.zip", [0x50, 0x4b], true],
       "the download: a zip of the frame, its labels and the pack");

@@ -67,7 +67,7 @@ There's no Node: the JavaScript tests run in browsers.
 ## Font packs
 
 The price reader learns the game's font from screenshots. A player whose game uses another font can teach it on the
-site's Make a Font Pack page (`/font-pack`): it captures a few pairs from their game, they type what the
+site's Font Pack page (the font icon at the top): it saves a few pairs from their game, they type what the
 prices say, and it builds a font pack they can use at once in their own browser.
 
 To add a pack for everyone, either:

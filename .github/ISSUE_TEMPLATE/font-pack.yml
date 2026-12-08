@@ -1,12 +1,12 @@
 name: Font pack
-description: A font pack made on the site's Make a Font Pack page, for a font the game can use
+description: A font pack made on the site's Font Pack page, for a font the game can use
 labels: [font pack]
 body:
   - type: input
     id: font
     attributes:
       label: Font
-      description: The font your game uses, as you named it on Make a Font Pack.
+      description: The font your game uses, as you named it on the Font Pack page.
     validations:
       required: true
   - type: dropdown
@@ -23,7 +23,7 @@ body:
     attributes:
       label: The font pack
       description: |
-        Drag the zip that Make a Font Pack downloaded into this box.
+        Drag the zip that the Font Pack page downloaded into this box.
 
         It has pictures of your game window, so look at them first: they can show your stash, inventory or chat.
     validations:

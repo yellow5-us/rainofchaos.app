@@ -1,4 +1,4 @@
-"""Add a font pack from Make a Font Pack's zip (SPEC.md §4.7): its frames and labels go to tests/fonts/<id>/, its pack
+"""Add a font pack from the Font Pack page's zip (SPEC.md §4.7): its frames and labels go to tests/fonts/<id>/, its pack
 to html/data/fonts/<id>.json, and its name to html/data/fonts/index.json. The id is the font's name in lower case with
 dashes ("Fira Sans" -> fira-sans) unless --id says otherwise; --replace replaces a pack of that id.
 Then run the packs tests, which build the pack again from its frames and read them back with it:
@@ -58,7 +58,7 @@ def add(path, given_id=None, replace=False):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Add a font pack from Make a Font Pack's zip.")
+    p = argparse.ArgumentParser(description="Add a font pack from the Font Pack page's zip.")
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add", help="add a font pack's zip")
     a.add_argument("zip")

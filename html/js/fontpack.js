@@ -1,5 +1,5 @@
 // Font packs (SPEC.md §4.7): what the price reader knows about a font, built from frames of the game in that font whose
-// pair and rows are known. Used by Make a Font Pack (font-pack.html) and by the tests (tests/snip.html), which build
+// pair and rows are known. Used by Font Pack (#/font-pack, js/fontpage.js) and by the tests (tests/packs.html), which build
 // each pack from its frames in tests/fonts/<id>/. Nothing here needs the font itself: the window is found by its
 // buttons, and the rows, banners, column heads and name boxes sit at fixed places in it.
 import { clean, learn, learnNames, packGlyphs, packModel, packNames, takeMasters, unpackGlyphs } from "./learn.js";
