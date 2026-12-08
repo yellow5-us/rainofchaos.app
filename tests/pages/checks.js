@@ -177,7 +177,7 @@ const gaps = (starts) => starts.map((at) => Math.round((at - starts[0]) * 1000) 
 async function importFrom(src, until, ms = 20000) {
   let stream = null;
   media.get = src ? async () => (stream = await streamOf(src)) : refuse;
-  await click($("#live-import"));
+  await click($("[data-live-tab]"));
   const share = $("[data-live-watch]").title;
   $("[data-live-watch]").click();
   await waitFor(() => until.test(text($(".live-status"))), ms);
@@ -278,7 +278,7 @@ export const CHECKS = {
     width("200rem");
     t.eq([compact(), $("nav a span").offsetWidth > 0, $("nav a").title], [false, true, ""], "room for the names: icons and names, no hovers");
     width("");
-    t.eq($$("header button").map((b) => b.textContent.trim()), ["Import Market Ratios"], "header has one button, Import Market Ratios");
+    t.eq([$$("header button").length, !!$("#live-import")], [0, false], "no buttons in the header: the import window's strip opens it");
     await waitFor(() => !$(".league").hidden);
     t.eq($("#league").value, LEAGUE.poe1, "league dropdown shows the fixture's league");
     for (const label of NAV) {
@@ -297,7 +297,7 @@ export const CHECKS = {
     w.scrollTo(0, w.innerHeight);
     t.ok(w.scrollY > 0, "page scrolled", `scrollY ${w.scrollY}`);
     t.ok(Math.abs($("header").getBoundingClientRect().top) <= 1, "header pinned to the top", `header top ${$("header").getBoundingClientRect().top}`);
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     docked(t);
   } },
 
@@ -314,7 +314,7 @@ export const CHECKS = {
     await click($("#main .guide [data-import]"));
     t.eq([w.location.hash, !!liveDialog()], ["#/home", true], "a click opens it");
     await click($("#main .guide [data-import]"));
-    t.ok(!liveDialog() && $("#live-dialog.collapsed"), "another hides it again, as the header's button does");
+    t.ok(!liveDialog() && $("#live-dialog.collapsed"), "another hides it again, as its strip does");
     t.eq(text($("#main .guide > :first-child")), "This site helps guide your Currency Exchange usage to make profits.", "first card, above the disclaimer");
     const link = (a) => [a?.getAttribute("href"), a?.target, a?.rel];
     t.eq(link($("header a.report")), ["https://github.com/yellow5-us/rainofchaos.app/issues/new?template=problem.yml", "_blank", "noopener"], "header Report a Bug link opens a new GitHub issue in a new tab");
@@ -337,7 +337,7 @@ export const CHECKS = {
     t.eq(tabs(), [], "no tabs");
     t.eq(modes(), ["Competitive Trading", "Instant Trading", "Estimated Trading"], "mode selector");
     t.eq(activeMode(), "Competitive Trading", "Competitive is the default");
-    t.eq(text($("#main > p.muted")), `No trades have been scanned for ${LEAGUE.poe1} in the last 4 hours. Use Import Market Ratios at the top right to read them from the game.`, "empty message");
+    t.eq(text($("#main > p.muted")), `No trades have been scanned for ${LEAGUE.poe1} in the last 4 hours. Use Import Market Ratios to read them from the game.`, "empty message");
     await click($("#main [data-import]"));
     docked(t);
   } },
@@ -1145,13 +1145,13 @@ export const CHECKS = {
   ratiosEmpty: { game: "poe1", seed: "empty", hash: "#/market-ratios", async run(t) {
     await ready();
     t.eq(tabs(), ["Scanned (0)", "Estimated (5)", "Manual (0)"], "tabs");
-    t.eq(text($("#main > p.muted")), `No rates have been scanned for ${LEAGUE.poe1} in the last 4 hours. Use Import Market Ratios at the top right to read them from the game.`, "empty message");
+    t.eq(text($("#main > p.muted")), `No rates have been scanned for ${LEAGUE.poe1} in the last 4 hours. Use Import Market Ratios to read them from the game.`, "empty message");
   } },
 
   importWindow: { game: "poe1", seed: "empty", hash: "#/market-ratios", async run(t) {
     await ready();
     t.ok($("#live-dialog[open].collapsed") && !liveDialog(), "on load, the import window is on the page, hidden to its strip");
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     docked(t);
     t.eq($$("button", liveDialog()).map((b) => b.title || b.textContent), ["Hide the import window", "How it works", "Share Path of Exile Screen"],
       "the strip's arrow, help, and the record button (no stop button before sharing)");
@@ -1168,7 +1168,8 @@ export const CHECKS = {
     base.remove();
     t.ok(Math.abs(bottom - baseline) <= 1, "the help circle's bottom on the title's baseline", `${bottom} / ${baseline}`);
     const light = $("[data-live-tab] .rec-light", liveDialog());
-    t.ok(light && !light.classList.contains("on") && !light.classList.contains("lost"), "not sharing yet: the strip's light is dim");
+    t.eq([light && !light.classList.contains("on"), light && w.getComputedStyle(light).backgroundColor, light && w.getComputedStyle(light).animationName],
+      [true, "rgb(255, 90, 79)", "none"], "not sharing yet: the strip's light is solid red, not blinking");
     t.ok($(".preview-wait", liveDialog()), "preview stand-in");
     $("[data-panel-help]").click();
     await waitFor(() => $(".import-steps"));
@@ -1178,7 +1179,7 @@ export const CHECKS = {
     t.ok(!$(".import-steps"), "help again hides them");
     await click($$("nav a").find((a) => a.textContent === "Volumes"));
     t.eq([!!liveDialog(), w.location.hash], [true, "#/volumes"], "a nav link goes to its page and leaves it open");
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     t.ok(!liveDialog() && $("#live-dialog.collapsed"), "Import Market Ratios again hides it to its strip");
   } },
 
@@ -1276,10 +1277,10 @@ export const CHECKS = {
   } },
 
   // The import window stays shown, sharing or not, through clicks on the page, other pages and a price window over it,
-  // until its arrow (or Import Market Ratios) hides it; Esc doesn't; its stop button stops the share and hides it.
+  // until its strip hides it; Esc doesn't; its stop button stops the share and hides it.
   importStays: { game: "poe1", seed: "fresh", hash: "#/recommendations", async run(t) {
     await ready();
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     $("#main").click();
     $("#start-amount").focus();
     $("#start-amount").click();
@@ -1288,8 +1289,8 @@ export const CHECKS = {
     const r = await importFrom("/tests/snips/size-5.png", /Imported prices/);
     const sharing = () => r.stream()?.getVideoTracks().every((x) => x.readyState === "live");
     t.ok(!liveDialog(), "sharing hides it to its strip");
-    await click($("#live-import"));
-    t.eq([!!liveDialog(), $$("#live-dialog").length, text($(".live-status"))], [true, 1, "Imported prices for Chaos Orb and Divine Orb."], "Import Market Ratios shows it, as it was");
+    await click($("[data-live-tab]"));
+    t.eq([!!liveDialog(), $$("#live-dialog").length, text($(".live-status"))], [true, 1, "Imported prices for Chaos Orb and Divine Orb."], "its strip shows it, as it was");
     for (const label of ["Volumes", "Market Ratios"]) {
       await click($$("nav a").find((a) => a.textContent === label));
       await sleep(300);
@@ -1340,14 +1341,14 @@ export const CHECKS = {
     t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "reads the shared window");
     const win = () => $("#live-dialog");
     t.ok($(".live-status", win()).getBoundingClientRect().height <= 1, "the status not shown: nothing's wrong");
-    // Watching hides the window to its strip at the right edge (it read all the same), its light pulsing; the strip's
+    // Watching hides the window to its strip at the right edge (it read all the same), its light blinking; the strip's
     // arrow shows it, with the preview, and hides it again.
     const tab = () => $("[data-live-tab]", win()), light = () => $(".rec-light", tab());
     const edge = w.document.documentElement.clientWidth, shown = () => win().querySelector(".live-window").getBoundingClientRect();
     await waitFor(() => shown().left >= edge - 2);
     t.ok(shown().left >= edge - 2 && Math.abs(tab().getBoundingClientRect().right - edge) <= 2 && tab().getAttribute("aria-expanded") === "false",
       "watching: hidden to its strip, against the right edge", `${shown().left} / ${edge}`);
-    t.eq([light().classList.contains("on"), w.getComputedStyle(light()).animationName], [true, "rec-pulse"], "its light pulses");
+    t.eq([light().classList.contains("on"), w.getComputedStyle(light()).animationName], [true, "rec-blink"], "its light blinks");
     t.eq(text(tab()), "‹", "the strip's arrow points left, to show it");
     tab().click();
     await waitFor(() => shown().right <= edge - 10);
@@ -1356,8 +1357,6 @@ export const CHECKS = {
     t.eq(text(tab()), "›", "its arrow points right now, to hide it");
     tab().click();
     t.ok(await waitFor(() => shown().left >= edge - 2), "and hides it again");
-    $("#live-import").click();
-    t.ok(await waitFor(() => shown().right <= edge - 10), "Import Market Ratios shows it too");
     // While it shares: help, then the stop button, its icon the help button's size, grey like it (red under the mouse).
     t.eq($$(".head-actions button", win()).map((b) => b.title), ["How it works", "Stop"], "help, then the stop button");
     const [helpIcon, stopIcon] = [$("button.help svg", win()), $("#live-stop svg")];
@@ -1492,7 +1491,7 @@ export const CHECKS = {
     await sleep(3000);
     t.eq([text($(".live-status")), saved(STORAGE.poe1).leagues?.[LEAGUE.poe1]?.ratios ?? {}], ["Can't see the Currency Exchange window.", {}], "nothing imported");
     t.ok($(".live-status-error", $("#live-dialog"))?.getBoundingClientRect().height > 1, "that status shown, as an error");
-    t.ok($("[data-live-tab] .rec-light", $("#live-dialog"))?.classList.contains("lost"), "and the strip's light stays solid red, not pulsing");
+    t.ok($("[data-live-tab] .rec-light", $("#live-dialog"))?.classList.contains("on"), "and the strip's light still blinks: it's still sharing");
     await r.stream().show("/tests/snips/size-5.png");
     t.ok(await waitFor(() => /Imported prices/.test(text($(".live-status"))), 20000), "the window shown: imported");
   } },
@@ -1502,14 +1501,14 @@ export const CHECKS = {
   // and picking Test Font while watching reads at once. The pick is kept in this browser.
   fonts: { game: "poe1", seed: "empty", hash: "#/market-ratios", async run(t, seed, page) {
     await ready();
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     await waitFor(() => $$("#live-font option").length === 3);
     t.eq([$$("#live-font option").map(text), $("#live-font").value, text($(".live-font"))?.startsWith("Font")],
       [["Default", "Test Font", "Blank"], "default", true], "Font: Default picked, then every font pack");
     const pick = (id) => { const sel = $("#live-font"); sel.value = id; sel.dispatchEvent(new w.Event("change", { bubbles: true })); };
     pick("blank");
     t.eq(w.localStorage.getItem("rainofchaos:font"), "blank", "the pick is kept in this browser");
-    await click($("#live-import")); // hidden again: importFrom shows it
+    await click($("[data-live-tab]")); // hidden again: importFrom shows it
     await importFrom("/tests/snips/size-5.png", /Waiting for price info/);
     await sleep(4000);
     t.eq([text($(".live-status")), saved(STORAGE.poe1).leagues?.[LEAGUE.poe1]?.ratios ?? {}], ["Waiting for price info.", {}], "Blank: nothing read");
@@ -1783,7 +1782,7 @@ export const CHECKS = {
     await page.popup("/poe1#/market-ratios", "/poe1");
     await ready();
     t.ok(w.top === w, "app in a top-level window");
-    await click($("#live-import"));
+    await click($("[data-live-tab]"));
     docked(t);
   } },
 };

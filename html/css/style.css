@@ -53,8 +53,8 @@ nav a.active { color: var(--text); font-weight: 600; }
 /* Import Market Ratios, at the header's right on every page. */
 .imports { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-left: auto; }
 /* Report a Bug (GitHub issues), left of it: a quiet link, not a button. */
-/* Report a Bug: its icon only, before Import Market Ratios. */
-a.report { display: inline-flex; align-items: center; margin-right: 0.9rem; color: var(--muted); text-decoration: none; }
+/* Report a Bug: its icon only, at the header's right end. */
+a.report { display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; }
 a.report:hover { color: var(--accent); }
 a.report svg { width: 1.25rem; height: 1.25rem; }
 /* The import window's help button, in its title bar left of the ×: accent-coloured while its steps show. */
@@ -328,10 +328,9 @@ button.live-tab { flex: none; width: 1.6rem; height: 4.5rem; margin-top: 0.75rem
   align-items: center; justify-content: center; gap: 0.55rem; background: var(--panel); border: 1px solid var(--line); border-right: 0;
   border-radius: 6px 0 0 6px; box-shadow: -3px 4px 12px rgb(0 0 0 / 0.25); color: var(--text); font-size: 1rem; line-height: 1; }
 dialog.live.collapsed button.live-tab { border-right: 1px solid var(--line); }
-.rec-light { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--line); }
-.rec-light.on { background: var(--rec); animation: rec-pulse 2.4s ease-in-out infinite; }
-.rec-light.lost { background: var(--rec); }
-@keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.rec-light { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--rec); }
+.rec-light.on { animation: rec-blink 1s steps(1, end) infinite; }
+@keyframes rec-blink { 0% { opacity: 1; } 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .rec-light.on { animation: none; } }
 /* The import window's stop button (while it shares): its square in a circle, as big as the help button before it; grey
    like it, red under the mouse. */

@@ -560,7 +560,7 @@ const modeToggle = (mode) => `<p class="mode-pick"><span class="mode-toggle" rol
   .map(([m, md]) => `<a href="${exchangeHref(m)}" class="${m === mode ? "active" : ""}"${m === mode ? ' aria-current="page"' : ""}>${md.tab}</a>`).join("")}</span></p>`;
 
 // After "nothing scanned" (Recommendations, Market Ratios): a link that opens the header's import window.
-const importHint = () => `Use <a href="#" data-import>Import Market Ratios</a> at the top right to read them from the game.`;
+const importHint = () => `Use <a href="#" data-import>Import Market Ratios</a> to read them from the game.`;
 
 // Every route of every item, each on its own row (SPEC.md §4.1): in Competitive and Instant Trading the routes whose every
 // price is scanned, in Estimated Trading the others (only those are worked out). Routes the starting amount can't afford
@@ -1334,11 +1334,8 @@ function liveDialog() {
 // again hides it; Esc doesn't, as it cancels other things). Sharing hides it; stopping the share (its stop button, or the browser's) hides it too, but
 // a share that fails shows it, to say why.
 let windowHidden = true;
-// The recording light: dim, pulsing red while it watches and reads, solid red while the game's window can't be seen.
-const recLight = () => {
-  const w = live?.watch, kind = !w?.stream ? "" : w.lost ? " lost" : " on";
-  return `<span class="rec-light${kind}" aria-hidden="true"></span>`;
-};
+// The recording light: solid red, blinking while the game's window is shared.
+const recLight = () => `<span class="rec-light${live?.watch?.stream ? " on" : ""}" aria-hidden="true"></span>`;
 // After the help button: the record button, which shares the game's window, or while it shares the stop button (none
 // where the browser can't share a window).
 const shareButton = () => (live?.watch ? `<button id="live-stop" class="close stop" aria-label="Stop" title="Stop">${STOP_ICON}</button>`
@@ -1944,7 +1941,8 @@ main.addEventListener("click", (e) => {
   }
   if (e.target.closest("[data-import]")) {
     e.preventDefault();
-    $("#live-import").click(); // as the header's button: shows the import window, or hides it again
+    hideWindow(!windowHidden); // as its strip does: shows the import window, or hides it again
+    render();
     return;
   }
   if (e.target.closest("[data-panel-help]")) {
@@ -2158,12 +2156,7 @@ window.addEventListener("resize", () => {
   placeUnderHeader(); // the header's height may have changed
 });
 
-// It shows its window, or hides it again (its share button asks which window to share).
 let panelHelp = false; // the import window shows its steps (its title bar's help button)
-$("#live-import").addEventListener("click", () => {
-  hideWindow(!windowHidden);
-  render();
-});
 
 $("#league").addEventListener("change", (e) => {
   selectLeague(e.target.value);
