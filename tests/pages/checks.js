@@ -1542,6 +1542,7 @@ export const CHECKS = {
     t.ok(await waitFor(() => /Saved Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "saved", text($("#fp-status")));
     t.eq([$$("#fp-prices input").length, $$("#fp-prices table img").length, plain($$("#fp-pairs tr")[0]).endsWith("Saved Again"), plain($$("#fp-pairs tr")[1]).endsWith("Next")],
       [12, 12, true, true], "its 12 rows to type, each with its picture; the next pair is the one to show");
+    t.eq($$("#fp-pairs tr")[0].querySelectorAll("td.fp-boxes img").length, 2, "the saved pair shows its two name boxes, to check it's that pair");
     const ROWS = ["363:1 1,089", "362:1 18,824", "360:1 11,160", "356:1 36,668", "355:1 20,590", "<355:1 4,009,739",
       "366:1 181", "366.50:1 10", "367:1 97", "368:1 9", "369:1 5", ">369:1 3,028"];
     const type = (input, value) => { input.value = value; input.dispatchEvent(new w.Event("input", { bubbles: true })); };

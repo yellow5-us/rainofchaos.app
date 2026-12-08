@@ -80,12 +80,14 @@ export function buildPack(shots) {
   model.banners = { available: bannerOf(main.lum, main.win, first.available), competing: bannerOf(main.lum, main.win, first.competing) };
   model.heads = { [main.style]: headsOf(main.lum, main.win, first.available) };
   const samples = shots.flatMap((s) => {
-    const boxes = nameBoxes(s.lum, nameplace(s));
+    const boxes = nameBoxesOf(s);
     return [[boxes.left, s.want], [boxes.right, s.have]].filter(([b, name]) => b && name).map(([b, name]) => ({ text: nameText(s.lum, b), name }));
   });
   const names = learnNames(samples);
   return { pack: { names: packNames(names), rows: packModel(model) }, skipped: names.skipped };
 }
+// A shot's I Want and I Have boxes ({ left, right }, each { x0, y0, x1, y1 } or null), found from the window alone.
+export const nameBoxesOf = (s) => nameBoxes(s.lum, nameplace(s));
 // The lists' place, as the name boxes are found from it.
 function nameplace(s) {
   const { first, P } = placeOf(s);

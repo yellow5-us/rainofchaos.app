@@ -4,7 +4,7 @@
 // zip (the frames, their labels and the pack) to send in by a Font Pack issue or a PR.
 // The page is drawn from `state` by the app's render (fontPackPage), so a redraw keeps everything; while sharing, its
 // parts change without one.
-import { buildPack, checkPack, missing, ROW_FORMAT, rowBox, shotOf, SLOTS } from "./fontpack.js";
+import { buildPack, checkPack, missing, nameBoxesOf, ROW_FORMAT, rowBox, shotOf, SLOTS } from "./fontpack.js";
 import { zip } from "./zip.js";
 
 const ISSUE = "https://github.com/yellow5-us/rainofchaos.app/issues/new?template=font-pack.yml";
@@ -72,8 +72,11 @@ export function fontPackPage() {
 function pairRows() {
   return state.pairs.map(([want, have], i) => {
     const saved = savedFor(i), now = !saved && i === state.at;
+    // A saved pair shows its frame's two name boxes, to check it's the pair asked for.
+    const box = (src, side) => (src ? `<img src="${src}" alt="${side} as saved">` : `<span class="muted">${side} not found</span>`);
     return `<tr class="${now ? "fp-now" : ""}"><td>${app.icon(want)} ${esc(app.nameOf(want))}</td><td>${app.icon(have)} ${esc(app.nameOf(have))}</td>
       <td>${saved ? `<span class="fp-saved">Saved</span>` : now ? "Next" : ""}</td>
+      <td class="fp-boxes">${saved ? `${box(saved.names[0], "I Want")}${box(saved.names[1], "I Have")}` : ""}</td>
       <td>${saved ? `<button type="button" class="fp-again" data-fp-again="${i}">Again</button>` : ""}</td></tr>`;
   }).join("");
 }
@@ -176,7 +179,8 @@ function save(watch, canvas, shot, sig) {
   if (!mine) return;
   const ids = state.pairs[state.at], [want, have] = ids.map(app.nameOf);
   const images = Object.fromEntries(LISTS.map((l) => [l, Array.from({ length: SLOTS }, (_, k) => rowImage(mine, l, k))]));
-  state.shots = [...state.shots.filter((s) => s.pair !== state.at), { ...mine, pair: state.at, ids, want, have, images,
+  const boxes = nameBoxesOf(mine), names = [boxes.left, boxes.right].map((b) => b && imageOf(mine, { x: b.x0, y: b.y0, w: b.x1 - b.x0 + 1, h: b.y1 - b.y0 + 1 }));
+  state.shots = [...state.shots.filter((s) => s.pair !== state.at), { ...mine, pair: state.at, ids, want, have, images, names,
     png: cut.toDataURL("image/png"), rows: Object.fromEntries(LISTS.map((l) => [l, new Array(SLOTS).fill("")])) }].sort((a, b) => a.pair - b.pair);
   watch.taken = sig;
   const next = state.pairs.findIndex((_, i) => !savedFor(i));
@@ -185,8 +189,10 @@ function save(watch, canvas, shot, sig) {
   setStatus(`Saved ${want} and ${have}.`);
   redraw("pairs", "prices", "finish");
 }
-function rowImage(shot, list, k) {
-  const b = rowBox(shot, list, k), c = Object.assign(document.createElement("canvas"), { width: b.w, height: b.h });
+const rowImage = (shot, list, k) => imageOf(shot, rowBox(shot, list, k));
+// A part of a shot ({ x, y, w, h }) as a PNG data URL.
+function imageOf(shot, b) {
+  const c = Object.assign(document.createElement("canvas"), { width: b.w, height: b.h });
   c.getContext("2d").putImageData(shot.data, -b.x, -b.y, b.x, b.y, b.w, b.h);
   return c.toDataURL("image/png");
 }
