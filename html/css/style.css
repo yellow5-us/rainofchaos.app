@@ -437,8 +437,8 @@ table.fp-pairs td { padding: 0.25rem 1.25rem 0.25rem 0; white-space: nowrap; }
 table.fp-pairs tr.fp-now td { color: var(--accent); font-weight: 600; }
 .fp-saved { color: var(--pos); font-weight: 600; }
 button.fp-again { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
-td.fp-boxes { display: flex; gap: 0.4rem; }
-td.fp-boxes img { height: 1.9rem; width: auto; border-radius: 3px; }
+td.fp-boxes img { height: 1.9rem; width: auto; border-radius: 3px; vertical-align: middle; }
+td.fp-boxes img + * { margin-left: 0.4rem; }
 .fp-need { color: var(--accent); }
 .fp-shot { border-top: 1px solid var(--line); padding: 0.5rem 0 0.75rem; }
 .fp-shot h3 { margin: 0.4rem 0; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem; }
