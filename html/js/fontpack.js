@@ -100,12 +100,13 @@ export function checkPack(pack, shots, names) {
     const got = findAll(s.data, s.lum, model, [s.win], s.style), wrong = [];
     const read = readNames(s.lum, got.place ?? nameplace(s), letters);
     const pair = [nameOf(read.left, letters, names), nameOf(read.right, letters, names)];
-    if (s.want && pair[0] !== s.want) wrong.push(`I Want read as ${pair[0] ?? "nothing certain"}`);
-    if (s.have && pair[1] !== s.have) wrong.push(`I Have read as ${pair[1] ?? "nothing certain"}`);
+    if (s.want && pair[0] !== s.want) wrong.push(`I Want reads as ${pair[0] ?? "no name for certain"}`);
+    if (s.have && pair[1] !== s.have) wrong.push(`I Have reads as ${pair[1] ?? "no name for certain"}`);
     for (const list of ["available", "competing"]) {
       const want = s.rows?.[list] ?? [], read = (got[list] ?? []).map(rowText);
       // The "worse than" row isn't in what's read (its arrow is dropped): its text is checked without it.
-      want.forEach((t, k) => { if (t && !/^[<>]/.test(t) && read[k] !== t) wrong.push(`${list} row ${k + 1} read as ${read[k] ?? "nothing"}`); });
+      const name = list === "available" ? "Available Trades" : "Competing Trades";
+      want.forEach((t, k) => { if (t && !/^[<>]/.test(t) && read[k] !== t) wrong.push(`${name} row ${k + 1} reads as ${read[k] ?? "nothing"}`); });
     }
     return { ok: !wrong.length, names: pair, wrong };
   });

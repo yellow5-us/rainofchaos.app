@@ -27,7 +27,8 @@ export function setupFontPack(env) { app = env; }
 function choosePairs() {
   const volume = {};
   for (const p of Object.values(app.league()?.pairs ?? {})) { volume[p.a] = (volume[p.a] ?? 0) + (p.dayA ?? 0); volume[p.b] = (volume[p.b] ?? 0) + (p.dayB ?? 0); }
-  const [hub, other] = app.hubs(), busiest = Object.keys(volume).filter((id) => !app.hubs().includes(id)).sort((a, b) => volume[b] - volume[a]);
+  const named = new Set(app.names()), [hub, other] = app.hubs();
+  const busiest = Object.keys(volume).filter((id) => !app.hubs().includes(id) && named.has(app.nameOf(id))).sort((a, b) => volume[b] - volume[a]);
   const seen = new Set([...`${app.nameOf(hub)}${app.nameOf(other)}`]), pairs = [[hub, other]];
   const gain = (id) => new Set([...app.nameOf(id)].filter((c) => c !== " " && !seen.has(c))).size;
   for (;;) {
@@ -79,24 +80,26 @@ function pairRows() {
 function prices() {
   if (!state.shots.length) return `<p class="muted">Each pair you save shows here, to type its prices.</p>`;
   const need = missing(typedShots(), letters()).rows;
-  return `<p>Type what each row says, as the game shows it. Skip any you like.</p>
+  return `<p>Type what each row says, as <b>363:1 1,089</b>. A list's last row starts with its arrow, as <b>&lt;355:1 4,009,739</b>. Skip any you like.</p>
     ${need.length ? `<p class="fp-need">Still needed: ${need.map((c) => `<b>${esc(c)}</b>`).join(" ")}</p>` : `<p class="fp-saved">That's every character.</p>`}
     ${state.shots.map((s, i) => `<div class="fp-shot"><h3>${app.icon(s.ids[0])} ${esc(s.want)} / ${app.icon(s.ids[1])} ${esc(s.have)}</h3>
       ${LISTS.map((list) => `<table class="fp-rows"><tr><th colspan="2">${list === "available" ? "Available Trades" : "Competing Trades"}</th></tr>
         ${s.rows[list].map((text, k) => `<tr><td><img src="${s.images[list][k]}" alt=""></td><td><input type="text" id="fp-row-${i}-${list}-${k}"
-          data-fp-row="${i}|${list}|${k}" value="${esc(text)}" placeholder="${k === SLOTS - 1 ? (list === "available" ? "<355:1 4,009,739" : ">369:1 3,028") : "363:1 1,089"}"
-          autocomplete="off" spellcheck="false" aria-label="${list === "available" ? "Available" : "Competing"} row ${k + 1}"${rowOk(list, k, text.trim()) ? "" : ` aria-invalid="true"`}></td></tr>`).join("")}</table>`).join("")}</div>`).join("")}`;
+          data-fp-row="${i}|${list}|${k}" value="${esc(text)}" autocomplete="off" spellcheck="false" aria-label="${list === "available" ? "Available" : "Competing"} row ${k + 1}"${rowOk(list, k, text.trim()) ? "" : ` aria-invalid="true"`}></td></tr>`).join("")}</table>`).join("")}</div>`).join("")}`;
 }
 function finish() {
   if (!state.shots.length) return `<p class="muted">Save a pair and type its prices first.</p>`;
-  const b = state.built;
-  return `<p><button type="button" id="fp-build"${state.name.trim() ? "" : " disabled title=\"Name the font first\""}>Build Font Pack</button></p>
+  const b = state.built, why = buildBlocked();
+  return `<p><button type="button" id="fp-build"${why ? ` disabled title="${esc(why)}"` : ""}>Build Font Pack</button></p>
     ${!b ? "" : `<p>${b.bad.length ? "These didn't read back as typed:" : "Every pair reads back as typed."}</p>
       ${b.bad.length ? `<ul>${b.bad.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <p><button type="button" id="fp-use">Use in This Browser</button> <a id="fp-download" class="button" href="${b.url}" download="${esc(b.file)}">Download</a></p>
       <p>To add it for everyone, <a href="${ISSUE}" target="_blank" rel="noopener">open a Font Pack issue</a> and attach the download.</p>
       ${state.used ? `<p class="muted" role="status">${esc(state.used)}</p>` : ""}`}`;
 }
+// Why Build Font Pack can't be clicked yet, or "".
+const buildBlocked = () => (!state.name.trim() ? "Name the font first"
+  : missing(typedShots(), letters()).rows.length ? "Type rows with every character first" : "");
 // Parts drawn again while sharing or typing, without the whole page (and so without losing the focus).
 function redraw(...parts) {
   const draw = { pairs: pairRows, prices, finish };
@@ -248,7 +251,7 @@ export function fontPackInput(e) {
   if (t.id === "fp-name") {
     state.name = t.value;
     const b = $("#fp-build");
-    if (b) Object.assign(b, { disabled: !state.name.trim(), title: state.name.trim() ? "" : "Name the font first" });
+    if (b) Object.assign(b, { disabled: !!buildBlocked(), title: buildBlocked() });
     return true;
   }
   if (!t.dataset.fpRow) return false;

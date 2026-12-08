@@ -431,7 +431,7 @@ button.sort:hover, button.sort.active { color: var(--text); }
 /* Font Pack (#/font-pack). */
 .fp-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .fp-start label { display: inline-flex; align-items: center; gap: 0.5rem; }
-table.fp-pairs { border-collapse: collapse; margin: 0 0 0.75rem; }
+table.fp-pairs { width: auto; border-collapse: collapse; margin: 0 0 0.75rem; }
 table.fp-pairs td { padding: 0.25rem 1.25rem 0.25rem 0; white-space: nowrap; }
 table.fp-pairs tr.fp-now td { color: var(--accent); font-weight: 600; }
 .fp-saved { color: var(--pos); font-weight: 600; }
@@ -439,7 +439,7 @@ button.fp-again { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
 .fp-need { color: var(--accent); }
 .fp-shot { border-top: 1px solid var(--line); padding: 0.5rem 0 0.75rem; }
 .fp-shot h3 { margin: 0.4rem 0; font-size: 1rem; display: flex; align-items: center; gap: 0.35rem; }
-table.fp-rows { display: inline-table; vertical-align: top; border-collapse: collapse; margin: 0 2rem 0.5rem 0; }
+table.fp-rows { display: inline-table; width: auto; vertical-align: top; border-collapse: collapse; margin: 0 2rem 0.5rem 0; }
 table.fp-rows th { text-align: left; font-size: 0.85rem; font-weight: 600; color: var(--muted); padding: 0 0 0.25rem; }
 table.fp-rows td { padding: 0.15rem 0.5rem 0.15rem 0; }
 table.fp-rows img { display: block; height: 1.9rem; width: auto; border-radius: 3px; }
