@@ -320,8 +320,6 @@ export const CHECKS = {
     t.eq(link($("header a.report")), ["https://github.com/yellow5-us/rainofchaos.app/issues/new?template=problem.yml", "_blank", "noopener"], "header Report a Bug link opens a new GitHub issue in a new tab");
     t.eq([text($("header a.report")), $("header a.report").getAttribute("aria-label"), $("header a.report").title, !!$("header a.report svg"), $("header a.support")],
       ["", "Report a Bug", "Report a Bug", true, null], "header Report a Bug: the bug icon, its name on hover; no Support link");
-    t.eq([$("header a.font-pack")?.getAttribute("href"), $("header a.font-pack")?.title, $("header a.font-pack")?.nextElementSibling === $("header a.report")],
-      ["#/font-pack", "Font Pack", true], "header Font Pack: its icon, left of Report a Bug");
     t.eq($$("#main .guide section:last-child a").map(link), [["https://github.com/yellow5-us/rainofchaos.app", "_blank", "noopener"],
       ["https://ko-fi.com/prinny5", "_blank", "noopener"]], "Support card links to the code on GitHub, then Ko-fi");
     t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
@@ -1521,74 +1519,16 @@ export const CHECKS = {
     await ready();
     await waitFor(() => $$("#live-font option").length === 3);
     t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
-  } },
-
-  // Font Pack (#/font-pack, SPEC.md §4.7): the header's icon opens it; the hubs' pair first; a shared window with both
-  // lists showing and holding still is saved for it; its rows typed (a wrong one marked), the pack built reads it back
-  // (through a redraw, which keeps what's typed and the focus); the download is a zip of the frame, its labels and the
-  // pack; used in this browser, the import window's Font lists and picks it, and it reads.
-  fontPackMaker: { game: "poe1", seed: "empty", hash: "#/home", async run(t, seed, page) {
-    await ready();
-    await click($("header a.font-pack"));
-    await waitFor(() => $$("#fp-pairs tr").length > 1);
-    t.eq([w.location.hash, $$("nav a.active").length, $("header a.font-pack").classList.contains("active")], ["#/font-pack", 0, true], "the header's icon opens it, lit");
-    const plain = (el) => el.textContent.replace(/\s+/g, " ").trim();
-    const fontList = () => [$$("#fp-fonts label").map(plain), $("#fp-fonts input:checked")?.value];
-    t.eq([text($("#main .guide h2")), fontList()], ["Currently Supported Fonts", [["Default", "Test Font", "Blank"], "default"]],
-      "first, Currently Supported Fonts: Default, then every font pack, Default picked");
-    const radio = $("#fp-fonts input[value='test']");
-    radio.checked = true;
-    radio.dispatchEvent(new w.Event("change", { bubbles: true }));
-    t.eq([w.localStorage.getItem("rainofchaos:font"), $("#live-font").value], ["test", "test"], "picking one there picks it for reading, in the import window's Font too");
-    const sel = $("#live-font");
-    sel.value = "default";
-    sel.dispatchEvent(new w.Event("change", { bubbles: true }));
-    t.eq(fontList()[1], "default", "and picking in the import window picks it in the list");
-    const state = (tr) => [tr.classList.contains("fp-now"), $(".fp-check", tr)?.getAttribute("aria-label"), !!$(".fp-check.on svg", tr), !!$("button.fp-again", tr)];
-    t.eq([plain($("#fp-pairs tr")), titles($("#fp-pairs tr")), state($("#fp-pairs tr")), state($$("#fp-pairs tr")[1])],
-      ["Chaos Orb Divine Orb", ["Chaos Orb", "Divine Orb"], [true, "Not saved yet", false, false], [false, "Not saved yet", false, false]],
-      "the hubs' pair first, with their icons, the one to show; every pair an empty box, no button to save it again");
-    const name = $("#fp-name");
-    name.value = "Check Font";
-    name.dispatchEvent(new w.Event("input", { bubbles: true }));
-    media.get = () => streamOf("/tests/snips/size-full.png");
-    await click($("#fp-share"));
-    t.ok(await waitFor(() => /Saved Chaos Orb and Divine Orb/.test(text($("#fp-status"))), 10000), "saved", text($("#fp-status")));
-    t.eq([$$("#fp-prices input").length, $$("#fp-prices table img").length, state($$("#fp-pairs tr")[0]), state($$("#fp-pairs tr")[1])],
-      [12, 12, [false, "Saved", true, true], [true, "Not saved yet", false, false]],
-      "its 12 rows to type, each with its picture; it's checked, with the button to save it again; the next pair is the one to show");
-    t.eq($("button.fp-again", $("#fp-pairs tr")).title, "Save again", "that button's name on hover");
-    t.eq($$("#fp-pairs tr")[0].querySelectorAll("td.fp-boxes img").length, 2, "the saved pair shows its two name boxes, to check it's that pair");
-    const ROWS = ["363:1 1,089", "362:1 18,824", "360:1 11,160", "356:1 36,668", "355:1 20,590", "<355:1 4,009,739",
-      "366:1 181", "366.50:1 10", "367:1 97", "368:1 9", "369:1 5", ">369:1 3,028"];
-    const type = (input, value) => { input.value = value; input.dispatchEvent(new w.Event("input", { bubbles: true })); };
-    type($$("#fp-prices input")[0], "363 1,089");
-    t.eq($$("#fp-prices input")[0].getAttribute("aria-invalid"), "true", "a row not as the game shows it is marked");
-    $$("#fp-prices input").forEach((input, i) => type(input, ROWS[i]));
-    t.eq(text($("#fp-prices > p:nth-child(2)")), "That's every character.", "every row character typed");
-    const box = $$("#fp-prices input")[3];
-    box.focus();
-    box.setSelectionRange(2, 2);
-    w.dispatchEvent(new w.HashChangeEvent("hashchange", { oldURL: w.location.href, newURL: w.location.href }));
-    t.eq([w.document.activeElement?.id, w.document.activeElement?.selectionStart, $$("#fp-prices input")[3].value], ["fp-row-0-available-3", 2, ROWS[3]],
-      "a redraw keeps what's typed, the focus and the caret");
-    await click($("#fp-build"));
-    await waitFor(() => $("#fp-download"), 20000);
-    t.ok(/Every pair reads back as typed/.test(text($("#fp-finish"))), "the pack reads its pair back", text($("#fp-finish")));
-    const a = $("#fp-download"), bytes = new Uint8Array(await (await w.fetch(a.href)).arrayBuffer()), inside = new TextDecoder().decode(bytes);
-    t.eq([a.download, [bytes[0], bytes[1]], ["01.png", "labels.json", "pack.json"].every((f) => inside.includes(f))], ["check-font-font-pack.zip", [0x50, 0x4b], true],
-      "the download: a zip of the frame, its labels and the pack");
-    await click($("#fp-use"));
-    t.eq([w.localStorage.getItem("rainofchaos:font"), JSON.parse(w.localStorage.getItem("rainofchaos:font-pack"))?.name], ["local", "Check Font"], "used in this browser");
-    t.eq(fontList(), [["Default", "Test Font", "Blank", "Check Font (made here)"], "local"], "Currently Supported Fonts lists it last, picked");
+    // A pack made in this browser (its { name, pack } kept): listed last, and read with when picked.
+    const pack = await (await fetch("/html/data/fonts/default.json")).json();
+    w.localStorage.setItem("rainofchaos:font-pack", JSON.stringify({ name: "Mine", pack }));
+    w.localStorage.setItem("rainofchaos:font", "local");
     await page.open("/poe1#/market-ratios", "/poe1");
     await ready();
-    await click($("#live-import"));
-    await waitFor(() => $$("#live-font option").some((o) => text(o) === "Check Font (made here)"));
-    t.eq($("#live-font").value, "local", "the import window's Font lists it, picked");
-    await click($("#live-import"));
-    const r = await importFrom("/tests/snips/size-full.png", /Imported prices/);
-    t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "and reads with it");
+    await waitFor(() => $$("#live-font option").length === 4);
+    t.eq([$$("#live-font option").map(text).at(-1), $("#live-font").value], ["Mine (made here)", "local"], "a pack made here: listed last, picked");
+    const r = await importFrom("/tests/snips/size-5.png", /Imported prices/);
+    t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "and read with");
   } },
 
   // Chaos ↔ Divine's latest hour thin and far off (1,600 chaos a div, against the capture's 368 and the recent hours' and

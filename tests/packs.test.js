@@ -1,10 +1,11 @@
-// Font pack tests (SPEC.md §4.7): js/fontpack.js, which the Font Pack page builds packs with. Browser only: open packs.html.
+// Font pack tests (SPEC.md §4.7): js/fontpack.js, which builds font packs, and js/zip.js. Browser only: open packs.html.
 // A pack built from the default font's frames as a player would make one (rows typed, names known) reads the test frames
 // as the shipped pack does; and every contributed pack (data/fonts/index.json, its frames in tests/fonts/<id>/) is built
 // again from its frames and reads them. The button downloads every contributed pack, built again.
 import { buildPack, checkPack, rowText, shotOf } from "../html/js/fontpack.js";
 import { findAll, unpackModel } from "../html/js/rows.js";
 import { nameOf, readNames, unpackNames } from "../html/js/snip.js";
+import { zip } from "../html/js/zip.js";
 
 let failed = 0;
 function eq(actual, expected, name) {
@@ -82,6 +83,19 @@ for (const { id } of index.filter((f) => f.id !== "default")) {
   }
 }
 window.buildPacks = () => built;
+
+// A font pack's zip (js/zip.js): each file stored as it is under its name, then the directory, and the end record
+// saying how many there are.
+{
+  const files = [{ name: "01.png", bytes: Uint8Array.from([137, 80, 78, 71, 1, 2, 3]) }, { name: "labels.json", bytes: new TextEncoder().encode("{}\n") }];
+  const bytes = new Uint8Array(await zip(files).arrayBuffer()), view = new DataView(bytes.buffer), end = bytes.length - 22;
+  const first = 30 + files[0].name.length, second = first + files[0].bytes.length;
+  eq([view.getUint32(0, true), new TextDecoder().decode(bytes.slice(30, first)), [...bytes.slice(first, first + 7)]],
+    [0x04034b50, "01.png", [...files[0].bytes]], "zip: the first file stored under its name");
+  eq([view.getUint32(second, true), new TextDecoder().decode(bytes.slice(second + 30, second + 30 + 11))], [0x04034b50, "labels.json"], "zip: then the second");
+  eq([view.getUint32(end, true), view.getUint16(end + 10, true), view.getUint32(view.getUint32(end + 16, true), true)], [0x06054b50, 2, 0x02014b50],
+    "zip: the end record counts 2 files and points at the directory");
+}
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");
 if (failed) document.title = "FAILED";

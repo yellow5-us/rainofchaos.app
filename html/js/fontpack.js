@@ -1,7 +1,7 @@
 // Font packs (SPEC.md §4.7): what the price reader knows about a font, built from frames of the game in that font whose
-// pair and rows are known. Used by Font Pack (#/font-pack, js/fontpage.js) and by the tests (tests/packs.html), which build
-// each pack from its frames in tests/fonts/<id>/. Nothing here needs the font itself: the window is found by its
-// buttons, and the rows, banners, column heads and name boxes sit at fixed places in it.
+// pair and rows are known. The tests (tests/packs.html) build each pack from its frames in tests/fonts/<id>/. Nothing
+// here needs the font itself: the window is found by its buttons, and the rows, banners, column heads and name boxes
+// sit at fixed places in it.
 import { clean, learn, learnNames, packGlyphs, packModel, packNames, takeMasters, unpackGlyphs } from "./learn.js";
 import { AT, bannerOf, cropLum, findWindows, headsOf, nameBoxes, nameOf, nameText, readNames, toLum, unpackNames } from "./snip.js";
 import { findAll, unpackModel } from "./rows.js";

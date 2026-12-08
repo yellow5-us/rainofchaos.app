@@ -14,8 +14,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   `data/fonts/default.json` for tests/snip.html: the line reader, learning the font; never loaded by the site), `js/rows.js` (reads each row in its slot by drawing reference characters at the row's size; the
   references are in `data/fonts/default.json`, `rows`), `js/reader.js` (the price reader: a worker that reads each watched frame with
   those two, so the page never waits on a read, sharing each read with a helper worker of itself), `js/debug/watch.js` (`?debug` only: what watching the game sees),
-  `js/fontpage.js` (the Font Pack page, `#/font-pack`, opened by the header's font icon), `js/fontpack.js` (builds a font pack from
-  captures by place) and `js/zip.js`. Font packs are `data/fonts/<id>.json` (`default.json` the game's own font, `index.json` the list),
+  `js/fontpack.js` (builds a font pack from frames whose pairs and rows are known, by place) and `js/zip.js` (a pack's zip; nothing on
+  the site makes one yet). Font packs are `data/fonts/<id>.json` (`default.json` the game's own font, `index.json` the list),
   each contributed one's captures in `tests/fonts/<id>/`.
 - `tests/`: the browser and JavaScriptCore tests (they import `../html/js/…`), the page checks and the test frames
   (`tests/snips/`). Not deployed.
@@ -33,7 +33,7 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
 - Snip reader tests: `tests/snip.html` and `tests/rows.html` in Firefox and Chrome
   (`python3 tools/pagecheck.py --suite snip,rows`, below; they decode PNGs, so not in JavaScriptCore). snip.html's button rebuilds `html/data/fonts/default.json` (the names' letters and the row reader's references) and
   `tests/lines.json` (the line reader's examples, which the references are read with) from `tests/snips/`; do that after adding snips or changing how either reader reads, then run both.
-- Font packs: `python3 tools/fontpack.py add <zip>` adds a pack from the Font Pack page's zip (an issue's attachment), then
+- Font packs: `python3 tools/fontpack.py add <zip>` adds a pack from its zip (frames, `labels.json`, `pack.json`; SPEC.md §4.7), then
   `python3 tools/pagecheck.py --suite packs`.
 - Job tests: `python3 -m unittest discover -s job -q`
 - Local site: `python3 tools/serve.py` (serves `html/` at `/`, `/poe1` and `/poe2` like S3 does, and `/tests/` and `/html/`

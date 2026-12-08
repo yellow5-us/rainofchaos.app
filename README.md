@@ -66,16 +66,11 @@ There's no Node: the JavaScript tests run in browsers.
 
 ## Font packs
 
-The price reader learns the game's font from screenshots. A player whose game uses another font can teach it on the
-site's Font Pack page (the font icon at the top): it saves a few pairs from their game, they type what the
-prices say, and it builds a font pack they can use at once in their own browser.
-
-To add a pack for everyone, either:
-
-- open a **Font pack** issue and attach the zip the page downloaded; or
-- add it yourself (or for someone's issue): `python3 tools/fontpack.py add <zip>`, then
-  `python3 tools/pagecheck.py --suite packs`, and open a PR. The screenshots go in `tests/fonts/<font>/`, the pack in
-  `html/data/fonts/`.
+The price reader learns the game's font from screenshots, kept as a font pack in `html/data/fonts/`. For a game set to
+another font, a pack is built from screenshots in that font whose pairs and prices are known (`html/js/fontpack.js`), and
+players pick it under **Font** in the import window. A pack comes as a zip of its screenshots, their labels and the pack
+(SPEC.md has the format): `python3 tools/fontpack.py add <zip>` adds it (the screenshots to `tests/fonts/<font>/`, the
+pack to `html/data/fonts/`), then `python3 tools/pagecheck.py --suite packs` checks it reads them back.
 
 ## Deploying
 
