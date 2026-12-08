@@ -1,6 +1,7 @@
 // The price reader, in a worker (SPEC.md §4.7): watching hands it each frame to read as a bitmap, so the page never
 // waits on a read. Started with the catalog's names and the font to read ({ names, font }); it loads that font pack
-// (data/fonts/<font>.json) and answers { ready } or { failed }. { font } reads with another pack from then on. Then each frame ({ id, bitmap, style, last, crops, debug }) is answered with what's in it (`read`).
+// (data/fonts/<font>.json, or for "local", one made in the browser, the `pack` sent with it) and answers { ready } or
+// { failed }. { font, pack } reads with another pack from then on. Then each frame ({ id, bitmap, style, last, crops, debug }) is answered with what's in it (`read`).
 // A second worker, a helper (this same script, started with { names, helper: true }), reads Competing's rows while
 // this one reads the rest, and then the I Have name while this one reads I Want; without it, this one reads it all.
 import { cropLum, findWindows, hoverBoxOf, nameBoxes, nameOf, rankNames, readName, toLum, unpackNames } from "./snip.js";
@@ -8,22 +9,22 @@ import { findAll, hoverCrop, joinRows, rowsIn, unpackModel } from "./rows.js";
 
 let reader = null, helper = null;
 // A font pack's letters and row model, with the catalog's names.
-async function packOf(font, all) {
-  if (!/^[a-z0-9-]+$/.test(font)) throw new Error(`no font ${font}`);
-  const json = await (await fetch(`/data/fonts/${font}.json`)).json();
+async function packOf(font, all, pack) {
+  if (!/^[a-z0-9-]+$/.test(font) || (font === "local" && !pack)) throw new Error(`no font ${font}`);
+  const json = font === "local" ? pack : await (await fetch(`/data/fonts/${font}.json`)).json();
   return { names: unpackNames(json), model: unpackModel(json.rows), all };
 }
 // Reads with another font pack from now on, the helper too.
-async function setFont(font) {
-  reader = await packOf(font, reader.all);
-  if (helper) await helper({ font });
+async function setFont(font, pack) {
+  reader = await packOf(font, reader.all, pack);
+  if (helper) await helper({ font, pack });
   return { font };
 }
 onmessage = async ({ data: m }) => {
   if (m.names) {
     try {
-      reader = await packOf(m.font, m.names);
-      if (!m.helper) helper = await startHelper(m.names, m.font);
+      reader = await packOf(m.font, m.names, m.pack);
+      if (!m.helper) helper = await startHelper(m.names, m.font, m.pack);
       postMessage({ ready: true });
     } catch (e) {
       postMessage({ failed: String(e) });
@@ -31,7 +32,7 @@ onmessage = async ({ data: m }) => {
     return;
   }
   try {
-    postMessage({ id: m.id, ...(m.font ? await setFont(m.font) : m.lower ? lower(m) : m.side ? side(m) : await read(m)) });
+    postMessage({ id: m.id, ...(m.font ? await setFont(m.font, m.pack) : m.lower ? lower(m) : m.side ? side(m) : await read(m)) });
   } catch (e) {
     postMessage({ id: m.id, failed: String(e) });
   }
@@ -41,13 +42,13 @@ onmessage = async ({ data: m }) => {
 // or doesn't answer within HELPER_WAIT (a read takes a second at most), is let go: what it was asked answers { failed },
 // and this worker reads it all itself from then on.
 const HELPER_WAIT = 5000;
-async function startHelper(names, font) {
+async function startHelper(names, font, pack) {
   try {
     const worker = new Worker(new URL("./reader.js", import.meta.url), { type: "module" });
     const ok = await new Promise((done) => {
       worker.onmessage = ({ data }) => done(!!data.ready);
       worker.onerror = () => done(false);
-      worker.postMessage({ names, font, helper: true });
+      worker.postMessage({ names, font, pack, helper: true });
     });
     if (!ok) { worker.terminate(); return null; }
     let id = 0, gone = false;

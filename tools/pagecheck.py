@@ -32,7 +32,7 @@ BROWSERS = {}
 
 # Each suite's page. The page checks report through window.pageChecks; the others print "ok   <name>" or
 # "FAIL <name>: <detail>" lines and end with "all passed" or "<n> FAILED".
-SUITES = {"pages": "pages.html", "calc": "index.html", "snip": "snip.html", "rows": "rows.html"}
+SUITES = {"pages": "pages.html", "calc": "index.html", "snip": "snip.html", "rows": "rows.html", "packs": "packs.html"}
 LINE = re.compile(r"^(ok|FAIL)\s+(.*?)(?:: (.*))?$")
 END = re.compile(r"(?:^|\n)(all passed|\d+ FAILED)\s*$")
 

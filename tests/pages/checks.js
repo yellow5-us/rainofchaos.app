@@ -318,7 +318,8 @@ export const CHECKS = {
     t.eq(text($("#main .guide > :first-child")), "This site helps guide your Currency Exchange usage to make profits.", "first card, above the disclaimer");
     const link = (a) => [a?.getAttribute("href"), a?.target, a?.rel];
     t.eq(link($("header a.report")), ["https://github.com/yellow5-us/rainofchaos.app/issues/new?template=problem.yml", "_blank", "noopener"], "header Report a Bug link opens a new GitHub issue in a new tab");
-    t.eq([text($("header a.report")), $("header a.support")], ["Report a Bug", null], "header Report a Bug link's text, and no Support link");
+    t.eq([text($("header a.report")), $("header a.report").getAttribute("aria-label"), $("header a.report").title, !!$("header a.report svg"), $("header a.support")],
+      ["", "Report a Bug", "Report a Bug", true, null], "header Report a Bug: the bug icon, its name on hover; no Support link");
     t.eq($$("#main .guide section:last-child a").map(link), [["https://github.com/yellow5-us/rainofchaos.app", "_blank", "noopener"],
       ["https://ko-fi.com/prinny5", "_blank", "noopener"]], "Support card links to the code on GitHub, then Ko-fi");
     t.ok(text($("#main .guide section:last-child p")).startsWith("This project is free and open source"), "Support starts with This project");
@@ -1518,6 +1519,16 @@ export const CHECKS = {
     await ready();
     await waitFor(() => $$("#live-font option").length === 3);
     t.eq($("#live-font").value, "test", "the app opened again: still Test Font");
+    // A pack made in this browser (its { name, pack } kept): listed last, and read with when picked.
+    const pack = await (await fetch("/html/data/fonts/default.json")).json();
+    w.localStorage.setItem("rainofchaos:font-pack", JSON.stringify({ name: "Mine", pack }));
+    w.localStorage.setItem("rainofchaos:font", "local");
+    await page.open("/poe1#/market-ratios", "/poe1");
+    await ready();
+    await waitFor(() => $$("#live-font option").length === 4);
+    t.eq([$$("#live-font option").map(text).at(-1), $("#live-font").value], ["Mine (made here)", "local"], "a pack made here: listed last, picked");
+    const r = await importFrom("/tests/snips/size-5.png", /Imported prices/);
+    t.eq(r.status, "Imported prices for Chaos Orb and Divine Orb.", "and read with");
   } },
 
   // Chaos ↔ Divine's latest hour thin and far off (1,600 chaos a div, against the capture's 368 and the recent hours' and

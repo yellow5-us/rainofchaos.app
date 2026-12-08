@@ -43,8 +43,9 @@ conventions) are in [CLAUDE.md](CLAUDE.md).
 ## Running it locally
 
 ```sh
-curl -o html/rates.json https://rainofchaos.app/rates.json
-curl -o html/poe2/rates.json https://rainofchaos.app/poe2/rates.json
+for f in rates.json poe2/rates.json data/catalog.json data/gold.json data/poe2/catalog.json data/poe2/gold.json; do
+  curl --create-dirs -so html/$f https://rainofchaos.app/$f
+done
 python3 tools/serve.py          # http://localhost:8765/ (/poe1 and /poe2 as in production)
 ```
 
@@ -59,9 +60,17 @@ There's no Node: the JavaScript tests run in browsers.
 - **Screenshot reader:** open `tests/snip.html` and `tests/rows.html` (they decode real screenshots of the
   game, in `tests/snips/`).
 - **Pages:** `python3 tools/pagecheck.py` runs `tests/pages.html` (every page in both games, against fixed data) and the
-  route math in headless Firefox and Chrome; `--suite snip,rows` adds the screenshot reader.
+  route math in headless Firefox and Chrome; `--suite snip,rows,packs` adds the screenshot reader and the font packs.
 - **Rates job:** `python3 -m unittest discover -s job -q`
 - **CI, by hand:** `gh workflow run tests.yml --ref <branch>` runs these on GitHub's runners; nothing runs on pushes.
+
+## Font packs
+
+The price reader learns the game's font from screenshots, kept as a font pack in `html/data/fonts/`. For a game set to
+another font, a pack is built from screenshots in that font whose pairs and prices are known (`html/js/fontpack.js`), and
+players pick it under **Font** in the import window. A pack comes as a zip of its screenshots, their labels and the pack
+(SPEC.md has the format): `python3 tools/fontpack.py add <zip>` adds it (the screenshots to `tests/fonts/<font>/`, the
+pack to `html/data/fonts/`), then `python3 tools/pagecheck.py --suite packs` checks it reads them back.
 
 ## Deploying
 

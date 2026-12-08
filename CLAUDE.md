@@ -13,7 +13,10 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   `js/snip.js` (finds the game's window in a frame and the lists' places in it, and the currency names), `js/learn.js` (builds
   `data/fonts/default.json` for tests/snip.html: the line reader, learning the font; never loaded by the site), `js/rows.js` (reads each row in its slot by drawing reference characters at the row's size; the
   references are in `data/fonts/default.json`, `rows`), `js/reader.js` (the price reader: a worker that reads each watched frame with
-  those two, so the page never waits on a read, sharing each read with a helper worker of itself), `js/debug/watch.js` (`?debug` only: what watching the game sees).
+  those two, so the page never waits on a read, sharing each read with a helper worker of itself), `js/debug/watch.js` (`?debug` only: what watching the game sees),
+  `js/fontpack.js` (builds a font pack from frames whose pairs and rows are known, by place) and `js/zip.js` (a pack's zip; nothing on
+  the site makes one yet). Font packs are `data/fonts/<id>.json` (`default.json` the game's own font, `index.json` the list),
+  each contributed one's captures in `tests/fonts/<id>/`.
 - `tests/`: the browser and JavaScriptCore tests (they import `../html/js/…`), the page checks and the test frames
   (`tests/snips/`). Not deployed.
 - `job/rates.py`: hourly Lambda (Python, stdlib only) that turns GGG's public currency-exchange
@@ -30,6 +33,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
 - Snip reader tests: `tests/snip.html` and `tests/rows.html` in Firefox and Chrome
   (`python3 tools/pagecheck.py --suite snip,rows`, below; they decode PNGs, so not in JavaScriptCore). snip.html's button rebuilds `html/data/fonts/default.json` (the names' letters and the row reader's references) and
   `tests/lines.json` (the line reader's examples, which the references are read with) from `tests/snips/`; do that after adding snips or changing how either reader reads, then run both.
+- Font packs: `python3 tools/fontpack.py add <zip>` adds a pack from its zip (frames, `labels.json`, `pack.json`; SPEC.md §4.7), then
+  `python3 tools/pagecheck.py --suite packs`.
 - Job tests: `python3 -m unittest discover -s job -q`
 - Local site: `python3 tools/serve.py` (serves `html/` at `/`, `/poe1` and `/poe2` like S3 does, and `/tests/` and `/html/`
   as those folders). It needs `html/rates.json`
@@ -40,8 +45,8 @@ Read the relevant section before changing behaviour, and update SPEC.md in the s
   `python3 tools/serve.py` in the background yourself and stop it when done.
 - Page checks (the common checks of a test round, every page in both games, against fixed data): `python3 tools/pagecheck.py`
   (command sandbox disabled) runs `tests/pages.html` and the calc tests in headless Firefox and Chrome at once, on its
-  own server and port (never 8765), in about 40 seconds; `--suite pages,calc,snip,rows|all` (default `pages,calc`; snip and
-  rows add about a minute and a half), `--browser firefox|chrome|all`, `--only name,...` (page checks), `--shots DIR`.
+  own server and port (never 8765), in about 40 seconds; `--suite pages,calc,snip,rows,packs|all` (default `pages,calc`; snip and
+  rows add about a minute and a half; packs, the font packs' builder and every contributed pack, about 15 seconds), `--browser firefox|chrome|all`, `--only name,...` (page checks), `--shots DIR`.
   Use it for every browser test page: don't write Marionette or DevTools scripts for them. By hand: start
   `python3 tools/serve.py <port> --fixtures` and open `/tests/pages.html` (`?only=name,...`) in any browser. The checks are
   `tests/pages/checks.js`, the saved states they start from `seeds.js`, the rates `rates.json` and `poe2/rates.json`
