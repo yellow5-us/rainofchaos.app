@@ -51,18 +51,13 @@ export function fontPackPage() {
   return `<article class="guide font-pack">
     <section>
       <h2>Currently Supported Fonts</h2>
-      <p>Pick the font your game uses.</p>
       <ul class="fp-fonts" id="fp-fonts">${app.fonts().map((f) => `<li><label><input type="radio" name="fp-font" value="${esc(f.id)}"${f.id === app.fontId() ? " checked" : ""}> ${esc(f.name)}</label></li>`).join("")}</ul>
     </section>
     <section>
-      <h2>Your font</h2>
-      <p>Does your game use another font? Teach it to the price reader here.</p>
+      <h2>Support New Font</h2>
       <p class="fp-start"><label>Font name <input id="fp-name" type="text" value="${esc(state.name)}" placeholder="Fira Sans" autocomplete="off"></label>
         <button type="button" id="fp-share">${sharing ? "Stop Sharing" : `Share ${esc(app.windowName)}`}</button></p>
       <p id="fp-status" class="muted" role="status">${esc(state.status)}</p>
-    </section>
-    <section>
-      <h2>Pairs</h2>
       <p>In the game, open each pair in the <b>Currency Exchange</b>. Hover over <b>Market Ratio</b> and hold <b>Alt</b> until it's saved.</p>
       <table class="fp-pairs" id="fp-pairs">${pairRows()}</table>
     </section>
