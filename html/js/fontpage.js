@@ -51,7 +51,7 @@ export function fontPackPage() {
   return `<article class="guide font-pack">
     <section>
       <h2>Your font</h2>
-      <p>Does your game use another font? Teach it to the price reader here. Only your browser sees the game.</p>
+      <p>Does your game use another font? Teach it to the price reader here.</p>
       <p class="fp-start"><label>Font name <input id="fp-name" type="text" value="${esc(state.name)}" placeholder="Fira Sans" autocomplete="off"></label>
         <button type="button" id="fp-share">${sharing ? "Stop Sharing" : `Share ${esc(app.windowName)}`}</button></p>
       <p id="fp-status" class="muted" role="status">${esc(state.status)}</p>
