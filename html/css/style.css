@@ -268,6 +268,7 @@ input, select, button, .button {
   padding: 0.2rem 0.4rem;
 }
 button, .button { cursor: pointer; padding: 0.3rem 0.8rem; }
+a.button { text-decoration: none; display: inline-block; }
 button.danger { border-color: var(--neg); color: var(--neg); }
 
 .clear-all { margin: 0 0 1rem; }
