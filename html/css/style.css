@@ -430,6 +430,8 @@ button.sort:hover, button.sort.active { color: var(--text); }
 .live-last td { padding-block: 0.2rem; }
 
 /* Font Pack (#/font-pack). */
+ul.fp-fonts { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+ul.fp-fonts label { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
 .fp-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .fp-start label { display: inline-flex; align-items: center; gap: 0.5rem; }
 table.fp-pairs { width: auto; border-collapse: collapse; margin: 0 0 0.75rem; }

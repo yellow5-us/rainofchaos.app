@@ -70,6 +70,12 @@ function fontsChanged() {
   fonts = withLocal(fontsIndex);
   reader?.(fontMessage(fontId()));
 }
+// The font picked (the import window's Font, or Font Pack's list): kept, and read with from now on.
+function pickFont(id) {
+  fontPicked = id;
+  try { localStorage.setItem(FONT_KEY, id); } catch { /* storage blocked: kept until the page is left */ }
+  reader?.(fontMessage(id));
+}
 // What the reader is told to read with: the font, and the pack itself for one made here.
 const fontMessage = (id) => ({ font: id, ...(id === "local" ? { pack: localPack()?.pack } : {}) });
 function fontId() {
@@ -1843,10 +1849,9 @@ function bookFor(name, key) {
 
 main.addEventListener("change", (e) => {
   const input = e.target;
-  if (input.id === "live-font") {
-    fontPicked = input.value;
-    try { localStorage.setItem(FONT_KEY, input.value); } catch { /* storage blocked: kept until the page is left */ }
-    reader?.(fontMessage(input.value));
+  if (input.id === "live-font" || input.name === "fp-font") {
+    pickFont(input.value);
+    render(); // the other place it's picked follows
     return;
   }
   if (input.id === "start-amount") {
@@ -2243,5 +2248,5 @@ function loadData() {
 }
 
 setupFontPack({ game, render, icon, nameOf, names: catalogNames, league: () => rates?.leagues[league()], hubs: () => currencies.hubs,
-  windowName: GAME_WINDOW, fontsChanged });
+  windowName: GAME_WINDOW, fontsChanged, fonts: () => fonts, fontId, pickFont });
 render();

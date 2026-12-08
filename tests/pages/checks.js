@@ -1533,6 +1533,17 @@ export const CHECKS = {
     await waitFor(() => $$("#fp-pairs tr").length > 1);
     t.eq([w.location.hash, $$("nav a.active").length, $("header a.font-pack").classList.contains("active")], ["#/font-pack", 0, true], "the header's icon opens it, lit");
     const plain = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    const fontList = () => [$$("#fp-fonts label").map(plain), $("#fp-fonts input:checked")?.value];
+    t.eq([text($("#main .guide h2")), fontList()], ["Currently Supported Fonts", [["Default", "Test Font", "Blank"], "default"]],
+      "first, Currently Supported Fonts: Default, then every font pack, Default picked");
+    const radio = $("#fp-fonts input[value='test']");
+    radio.checked = true;
+    radio.dispatchEvent(new w.Event("change", { bubbles: true }));
+    t.eq([w.localStorage.getItem("rainofchaos:font"), $("#live-font").value], ["test", "test"], "picking one there picks it for reading, in the import window's Font too");
+    const sel = $("#live-font");
+    sel.value = "default";
+    sel.dispatchEvent(new w.Event("change", { bubbles: true }));
+    t.eq(fontList()[1], "default", "and picking in the import window picks it in the list");
     const state = (tr) => [tr.classList.contains("fp-now"), $(".fp-check", tr)?.getAttribute("aria-label"), !!$(".fp-check.on svg", tr), !!$("button.fp-again", tr)];
     t.eq([plain($("#fp-pairs tr")), titles($("#fp-pairs tr")), state($("#fp-pairs tr")), state($$("#fp-pairs tr")[1])],
       ["Chaos Orb Divine Orb", ["Chaos Orb", "Divine Orb"], [true, "Not saved yet", false, false], [false, "Not saved yet", false, false]],
@@ -1569,6 +1580,7 @@ export const CHECKS = {
       "the download: a zip of the frame, its labels and the pack");
     await click($("#fp-use"));
     t.eq([w.localStorage.getItem("rainofchaos:font"), JSON.parse(w.localStorage.getItem("rainofchaos:font-pack"))?.name], ["local", "Check Font"], "used in this browser");
+    t.eq(fontList(), [["Default", "Test Font", "Blank", "Check Font (made here)"], "local"], "Currently Supported Fonts lists it last, picked");
     await page.open("/poe1#/market-ratios", "/poe1");
     await ready();
     await click($("#live-import"));

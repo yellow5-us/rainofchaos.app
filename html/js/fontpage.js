@@ -8,8 +8,8 @@ import { buildPack, checkPack, missing, nameBoxesOf, ROW_FORMAT, rowBox, shotOf,
 import { zip } from "./zip.js";
 
 const ISSUE = "https://github.com/yellow5-us/rainofchaos.app/issues/new?template=font-pack.yml";
-// What the import window reads: the pack made here, and the font picked.
-const LOCAL_PACK_KEY = "rainofchaos:font-pack", FONT_KEY = "rainofchaos:font";
+// What the import window reads: the pack made here.
+const LOCAL_PACK_KEY = "rainofchaos:font-pack";
 const LOOK_EVERY = 300;
 const LISTS = ["available", "competing"];
 const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -18,7 +18,7 @@ const RETRY = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="c
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // The app's: { game, render, icon(id), nameOf(id), names() (the catalog's), league() (its rates), hubs(), windowName,
-// fontsChanged() }.
+// fontsChanged(), fonts() (the fonts the reader knows, [{ id, name }]), fontId() (the one picked), pickFont(id) }.
 let app = null;
 const state = { name: "", pairs: null, shots: [], at: 0, watch: null, status: "", built: null, used: "" };
 
@@ -49,6 +49,11 @@ export function fontPackPage() {
   if (!state.shots.length) state.pairs = choosePairs(); // the league's busiest, until a pair is saved
   const sharing = !!state.watch;
   return `<article class="guide font-pack">
+    <section>
+      <h2>Currently Supported Fonts</h2>
+      <p>Pick the font your game uses.</p>
+      <ul class="fp-fonts" id="fp-fonts">${app.fonts().map((f) => `<li><label><input type="radio" name="fp-font" value="${esc(f.id)}"${f.id === app.fontId() ? " checked" : ""}> ${esc(f.name)}</label></li>`).join("")}</ul>
+    </section>
     <section>
       <h2>Your font</h2>
       <p>Does your game use another font? Teach it to the price reader here.</p>
@@ -231,13 +236,13 @@ function filesOf({ name, style, pack, shots }) {
 function useHere() {
   try {
     localStorage.setItem(LOCAL_PACK_KEY, JSON.stringify({ name: state.built.name, pack: state.built.pack }));
-    localStorage.setItem(FONT_KEY, "local");
-    state.used = `Picked under Font in the import window, as ${state.built.name} (made here).`;
+    app.fontsChanged();
+    app.pickFont("local");
+    state.used = `Picked, as ${state.built.name} (made here).`;
   } catch {
     state.used = "This browser doesn't let the site save it.";
   }
-  app.fontsChanged();
-  redraw("finish");
+  app.render(); // Currently Supported Fonts and the import window's Font list it
 }
 
 // ---------- events (the app hands on those in #main) ----------
