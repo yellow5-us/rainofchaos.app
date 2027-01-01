@@ -1,9 +1,8 @@
 # rainofchaos
 
 **[rainofchaos.app](https://rainofchaos.app)** finds profitable round trips on Path of Exile's Currency Exchange: start
-with Divine or Chaos Orbs, buy a currency, sell it, and end with more of what you started with (Exalted or Divine Orbs
-in Path of Exile 2), for Path of Exile 1 and Path of Exile 2 on the PC realm. Reading prices from Path of Exile 2 isn't
-fully tested yet.
+with Divine or Chaos Orbs, buy a currency, sell it, and end with more of what you started with, for Path of Exile 1
+and Path of Exile 2 on the PC realm. Reading prices from Path of Exile 2 isn't fully tested yet.
 
 Its prices come from the game itself: Import Market Ratios watches the game's window (shared from the browser)
 and reads each pair's prices off the Currency Exchange; a scan is used for 4 hours. The game's public currency-exchange

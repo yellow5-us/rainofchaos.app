@@ -1,6 +1,6 @@
 // The game this page is for (SPEC.md §1), from its address: /poe2 is Path of Exile 2, anything else
 // (/poe1) Path of Exile 1. Each game has its hub currencies, data files, start options and saved state.
-import { CHAOS, DIVINE, EXALTED } from "./items.js";
+import { CHAOS, DIVINE } from "./items.js";
 
 export const GAMES = {
   poe1: {
@@ -19,11 +19,11 @@ export const GAMES = {
   poe2: {
     id: "poe2",
     name: "Path of Exile 2",
-    hubs: [EXALTED, DIVINE], // Chaos trades as an item
+    hubs: [CHAOS, DIVINE], // Exalted trades as an item
     end: DIVINE,
-    sellTo: EXALTED, // the busiest hub
-    starts: [DIVINE, EXALTED],
-    defaultAmounts: { [EXALTED]: 2000, [DIVINE]: 3 }, // about 3 div each (1 div ≈ 684 ex)
+    sellTo: CHAOS,
+    starts: [DIVINE, CHAOS],
+    defaultAmounts: { [CHAOS]: 60, [DIVINE]: 3 }, // about 3 div each (1 div ≈ 20 chaos)
     example: "CurrencyRemoveMod", // Orb of Annulment
     window: "poe2", // dark buttons with light glyphs, the hover box higher
     files: { rates: "/poe2/rates.json", catalog: "/data/poe2/catalog.json", gold: "/data/poe2/gold.json" },
