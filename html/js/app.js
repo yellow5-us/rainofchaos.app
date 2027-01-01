@@ -158,7 +158,7 @@ const goldAmount = (n) => (n == null ? "—" : `${goldIcon}${num(n)}`);
 // Route gold total; "> N" when some steps' fees are unknown (N is the known part), "—" if none are known.
 const goldTotal = (r) => (!r.goldUnknown ? goldAmount(r.gold) : r.gold ? `&gt; ${goldAmount(r.gold)}` : "—");
 // Amounts of several currencies in one place, always in the same order: the hubs from the most valuable (Divine, then
-// Chaos, then Exalted in PoE2), then items. Each is [id, html].
+// Chaos), then items. Each is [id, html].
 const hubFirst = (id) => (isBase(id) ? -currencies.hubs.indexOf(id) : 1);
 const inOrder = (parts) => parts.sort(([a], [b]) => hubFirst(a) - hubFirst(b)).map(([, html]) => html).join(" ");
 // Profit: the start currency gained (or lost), with what's left over of other currencies, kept as it is

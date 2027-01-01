@@ -1050,7 +1050,7 @@ export const CHECKS = {
   } },
 
   volumesPoe2: { game: "poe2", seed: "poe2", hash: "#/volumes", async run(t) {
-    await volumesCheck(t, "poe2", [E, D]);
+    await volumesCheck(t, "poe2", [C, D]);
   } },
 
   ratios: { game: "poe1", seed: "fresh", hash: "#/market-ratios", async run(t, seed) {
@@ -1610,20 +1610,20 @@ export const CHECKS = {
   tradesPoe2: { game: "poe2", seed: "poe2", hash: "#/recommendations", async run(t) {
     await ready();
     t.eq($$(".base-toggle button").map((b) => [b.title, b.classList.contains("active")]),
-      [["Divine", false], ["Exalted", true]], "start with Divine or Exalted, not Chaos; Exalted as saved");
+      [["Divine", false], ["Chaos", true]], "start with Divine or Chaos, not Exalted; Chaos as saved");
     const sections = await openSections();
     t.eq(Object.values(sections).flat().sort(), [
-      `${ANNUL}|after:${D}`, `${ANNUL}|before:${D}`, `${ANNUL}|direct`, `${C}|after:${D}`, `${C}|before:${D}`, `${C}|direct`, `${D}|direct`,
-    ].sort(), "hubs Exalted and Divine: Annulment's and Chaos Orb's three routes, Divine Orb's direct one");
-    // Exalted → Chaos → Divine → Exalted keeps 10 Chaos, an item here: the profit lists the hubs first, the item last.
-    const cell = tradeRow(C, `after:${D}`).cells[COL.profit];
-    t.eq([titles(cell), numbers(cell.textContent)], [["Exalted Orb", "Chaos Orb"], [604, 10]], "profit: the hubs first, then the item");
+      `${ANNUL}|after:${D}`, `${ANNUL}|before:${D}`, `${ANNUL}|direct`, `${E}|after:${D}`, `${E}|before:${D}`, `${E}|direct`, `${D}|direct`,
+    ].sort(), "hubs Chaos and Divine: Annulment's and Exalted Orb's three routes, Divine Orb's direct one");
+    // Chaos → Exalted → Divine → Chaos keeps some Exalted, an item here: the profit lists the hubs first, the item last.
+    const cell = tradeRow(E, `after:${D}`).cells[COL.profit];
+    t.eq([titles(cell), numbers(cell.textContent)], [["Chaos Orb", "Exalted Orb"], [5, 560]], "profit: the hubs first, then the item");
   } },
 
-  poe2SavedChaos: { game: "poe2", seed: "poe2Chaos", hash: "#/recommendations", async run(t) {
+  poe2SavedExalted: { game: "poe2", seed: "poe2Exalted", hash: "#/recommendations", async run(t) {
     await ready();
     t.eq($$(".base-toggle button").map((b) => [b.title, b.classList.contains("active")]),
-      [["Divine", true], ["Exalted", false]], "a saved Chaos start falls back to Divine");
+      [["Divine", true], ["Chaos", false]], "a saved Exalted start falls back to Divine");
   } },
 
   clipboard: { game: "poe1", seed: "fresh", hash: `#/item/${CHROM}/competitive`, async run(t) {
